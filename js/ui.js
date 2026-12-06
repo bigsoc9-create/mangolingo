@@ -1540,7 +1540,7 @@ window.LingoApp.UI = (function () {
         '<div class="practice-card">' +
           '<div class="practice-icon">' + ICONS.book + '</div>' +
           '<h3>급수 어휘 집중 퀴즈</h3>' +
-          '<p>' + (s.activeCourse === 'zh' ? 'HSK 1~3급 공식 600단어 중 미숙달·오답 어휘를 우선 출제합니다.' : 'JLPT N5~N4 핵심 어휘 중 미숙달·오답 어휘를 우선 출제합니다.') + '</p>' +
+          '<p>' + (s.activeCourse === 'zh' ? 'HSK 1~3급 공식 어휘 중 미숙달·오답 어휘를 우선 출제합니다.' : 'JLPT N5~N4 필수 어휘 전체 중 미숙달·오답 어휘를 우선 출제합니다.') + '</p>' +
           '<button class="btn-secondary" id="prac-vocab-btn">어휘 퀴즈 시작</button>' +
         '</div>' +
         '<div class="practice-card">' +
@@ -1696,7 +1696,7 @@ window.LingoApp.UI = (function () {
         '</div>' +
         '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + scopePct + '%;background:' + (activeSec ? esc(activeSec.color) : 'var(--accent)') + '"></div></div>' +
         '<div class="dict-level-summary-foot">' +
-          '<span class="dict-summary-hint">' + (s.activeCourse === 'zh' ? ('HSK 1~3급 총 ' + allItems.length + '단어 수록') : '선택한 급수 필수 어휘 집중 연습') + '</span>' +
+          '<span class="dict-summary-hint">' + (s.activeCourse === 'zh' ? ('HSK 1~3급 총 ' + allItems.length + '단어 수록') : ('JLPT N5~N4 총 ' + allItems.length + '단어 수록')) + '</span>' +
           '<button type="button" class="btn-primary dict-drill-btn" id="dict-drill-btn">' + ICONS.bolt + ' <span>' + drillLabel + '</span></button>' +
         '</div>' +
       '</div>';
@@ -2226,6 +2226,7 @@ window.LingoApp.UI = (function () {
               '<div class="intro-vocab-reading">' + esc(it.reading) + (it.romaji ? ' · [' + esc(it.romaji) + ']' : '') + '</div>' +
               '<div class="intro-vocab-ko">' + esc(it.ko) + (it.pos ? ' <span class="intro-pos-tag">' + esc(it.pos) + '</span>' : '') + '</div>' +
               (it.note ? '<div class="intro-vocab-note">참고 · ' + esc(it.note) + '</div>' : '') +
+              (it.example && it.example.target ? '<div class="intro-vocab-example"><span class="intro-pos-tag">예문</span> ' + esc(it.example.target) + ' <small>' + esc(it.example.ko || '') + '</small></div>' : '') +
             '</div>' +
             '<button class="audio-btn" data-intro-speak="' + esc(it.text) + '" aria-label="발음 듣기">' + ICONS.speaker + '</button>' +
           '</div>';

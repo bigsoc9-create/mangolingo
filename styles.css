@@ -1459,6 +1459,22 @@ body.dark .vocab-unit-card {
   margin-top: 5px;
 }
 
+.intro-vocab-example {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  line-height: 1.45;
+}
+
+.intro-vocab-example small {
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
 .intro-sentence-top {
   display: flex;
   align-items: flex-start;

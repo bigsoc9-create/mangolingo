@@ -59,11 +59,30 @@ window.LingoApp.Engine = (function () {
     const course = getCourse(courseId);
     if (!course) return [];
     const list = [];
+    const seenIds = {};
     course.units.forEach(function (u) {
-      u.sentences.forEach(function (s) {
-        list.push(Object.assign({ unitId: u.id, unitNumber: u.number, sectionId: u.sectionId }, s));
+      (u.sentences || []).forEach(function (s) {
+        if (!seenIds[s.id]) {
+          seenIds[s.id] = true;
+          list.push(Object.assign({ unitId: u.id, unitNumber: u.number, sectionId: u.sectionId }, s));
+        }
+      });
+      (u.vocab || []).forEach(function (v) {
+        if (v.example && v.example.target && !seenIds[v.example.id]) {
+          seenIds[v.example.id] = true;
+          list.push(Object.assign({ unitId: u.id, unitNumber: u.number, sectionId: u.sectionId }, v.example));
+        }
       });
     });
+    const pack = window.LingoApp.VOCAB_PACKS && window.LingoApp.VOCAB_PACKS[courseId];
+    if (Array.isArray(pack)) {
+      pack.forEach(function (v) {
+        if (v.example && v.example.target && !seenIds[v.example.id]) {
+          seenIds[v.example.id] = true;
+          list.push(Object.assign({ unitId: v.unitId || null, unitNumber: v.unitNum || null, sectionId: v.sectionId }, v.example));
+        }
+      });
+    }
     return list;
   }
 
@@ -82,7 +101,8 @@ window.LingoApp.Engine = (function () {
           romaji: v.romaji || '',
           ko: v.ko,
           pos: v.pos || '',
-          note: v.note || ''
+          note: v.note || '',
+          example: v.example || null
         };
       }),
       speakOnPrompt: vocabItems[0] ? vocabItems[0].text : null
@@ -462,8 +482,18 @@ window.LingoApp.Engine = (function () {
       .replace(/\s+/g, ' ');
   }
 
+  function kataToHira(str) {
+    return String(str || '').replace(/[\u30A1-\u30F6]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0x60);
+    });
+  }
+
   function normalizeJapaneseRomaji(str) {
-    return normalizeCommon(str)
+    const stripped = String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return normalizeCommon(stripped)
+      .replace(/\bwo\b/g, 'o')
       .replace(/shi/g, 'si')
       .replace(/chi/g, 'ti')
       .replace(/tsu/g, 'tu')
@@ -504,7 +534,15 @@ window.LingoApp.Engine = (function () {
     // Japanese grading
     const targets = (question.acceptedTargets || []).map(normalizeCommon);
     const noSpaceTargets = targets.map(function (t) { return t.replace(/\s+/g, ''); });
-    if (targets.indexOf(normInput) !== -1 || noSpaceTargets.indexOf(noSpaceInput) !== -1) {
+    const normKataInput = normalizeCommon(kataToHira(raw));
+    const normKataTargets = (question.acceptedTargets || []).map(function (t) {
+      return normalizeCommon(kataToHira(t));
+    });
+    if (
+      targets.indexOf(normInput) !== -1 ||
+      noSpaceTargets.indexOf(noSpaceInput) !== -1 ||
+      normKataTargets.indexOf(normKataInput) !== -1
+    ) {
       return { correct: true, note: '정확합니다!' };
     }
 
@@ -544,13 +582,15 @@ window.LingoApp.Engine = (function () {
     const slice = getVocabUnitSlice(unit, idx);
     const preview = slice.slice(0, 3).map(function (v) { return v.text; }).join(' · ');
     const stages = ['1단계 · 어휘 A', '2단계 · 어휘 B', '3단계 · 어휘 C', '4단계 · 어휘 D', '5단계 · 어휘 E'];
+    const isJa = (unit.courseId === 'ja') || (unit.id && unit.id.indexOf('ja-') === 0);
+    const readingLabel = isJa ? '뜻·읽기' : '뜻·병음';
     return {
       index: idx,
       stage: stages[idx],
       title: idx === 4
         ? '필수 어휘 세트 5 & 단원 종합 (' + slice.length + '단어)'
         : ('필수 어휘 세트 ' + (idx + 1) + ' (' + slice.length + '단어)'),
-      subtitle: (preview ? preview + ' 등 ' : '') + slice.length + '개 어휘를 듣고 뜻·병음까지 집중 익혀요',
+      subtitle: (preview ? preview + ' 등 ' : '') + slice.length + '개 어휘를 듣고 ' + readingLabel + '까지 집중 익혀요',
       xp: idx === 4 ? 30 : 20,
       isChallenge: idx === 4
     };
@@ -558,12 +598,16 @@ window.LingoApp.Engine = (function () {
 
   function generateVocabUnitLesson(courseId, unit, lessonIndex) {
     const allVocab = getAllVocab(courseId);
+    const allSentences = getAllSentences(courseId);
     const slice = getVocabUnitSlice(unit, lessonIndex);
     const safePool = slice.length ? slice : unit.vocab;
     const half = Math.max(1, Math.ceil(safePool.length / 2));
     const groupA = safePool.slice(0, half);
     const groupB = safePool.slice(half);
     const activeB = groupB.length ? groupB : groupA;
+    const exampleSents = safePool
+      .filter(function (v) { return v.example && v.example.target && v.example.ko; })
+      .map(function (v) { return v.example; });
     const meta = getUnitLessonMeta(unit, lessonIndex);
     const questions = [];
 
@@ -580,6 +624,16 @@ window.LingoApp.Engine = (function () {
     questions.push(makeMatchPairs(pickDistinctVocab(safePool, Math.min(4, safePool.length), null)));
     questions.push(makeTypeReading(courseId, groupA[groupA.length - 1]));
     questions.push(makeTypeReading(courseId, activeB[activeB.length - 1]));
+
+    if (exampleSents.length >= 1) {
+      questions.push(makeSentenceMeaning(exampleSents[0], allSentences));
+    }
+    if (exampleSents.length >= 2) {
+      questions.push(makeListenSelectSentence(exampleSents[1], allSentences));
+    }
+    if (exampleSents.length >= 3) {
+      questions.push(makeSentenceMeaning(exampleSents[2], allSentences));
+    }
 
     if (lessonIndex === 4 && unit.vocab.length > safePool.length) {
       const earlierVocab = unit.vocab.slice(0, unit.vocab.length - safePool.length);
@@ -759,8 +813,14 @@ window.LingoApp.Engine = (function () {
       }
       const s = allSentences.find(function (x) { return x.id === id; });
       if (s) {
-        if (idx % 2 === 0) questions.push(makeFillBlank(s));
-        else questions.push(makeWordBank(s, allVocab, 'koToTarget', courseId));
+        const hasBank = Boolean(s.tokens && s.tokens.length >= 2 && s.koTokens && s.koTokens.length >= 2);
+        if (idx % 2 === 0) {
+          if (s.blank) questions.push(makeFillBlank(s));
+          else questions.push(makeSentenceMeaning(s, allSentences));
+        } else {
+          if (hasBank) questions.push(makeWordBank(s, allVocab, 'koToTarget', courseId));
+          else questions.push(makeListenSelectSentence(s, allSentences));
+        }
       }
     });
 

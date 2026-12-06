@@ -2244,7 +2244,7 @@ window.LingoApp.COURSES.ja = {
         { id: 'ja-u9-v2', text: '経験', reading: 'けいけん', romaji: 'keiken', ko: '경험', pos: '명사' },
         { id: 'ja-u9-v3', text: '説明', reading: 'せつめい', romaji: 'setsumei', ko: '설명', pos: '명사' },
         { id: 'ja-u9-v4', text: '習慣', reading: 'しゅうかん', romaji: 'shuukan', ko: '습관', pos: '명사' },
-        { id: 'ja-u9-v5', text: 'パスポート', reading: 'ぱすぽーと', romaji: 'pasupooto', ko: '여권', pos: '명사' },
+        { id: 'ja-u9-v5', text: 'パスポート', reading: 'パスポート', romaji: 'pasupooto', ko: '여권', pos: '명사' },
         { id: 'ja-u9-v6', text: '予約', reading: 'よやく', romaji: 'yoyaku', ko: '예약', pos: '명사' },
         { id: 'ja-u9-v7', text: '文化', reading: 'ぶんか', romaji: 'bunka', ko: '문화', pos: '명사' },
         { id: 'ja-u9-v8', text: '会社', reading: 'かいしゃ', romaji: 'kaisha', ko: '회사', pos: '명사' },
