@@ -444,6 +444,10 @@ window.LingoApp.UI = (function () {
           Storage.setActiveCourse(cid);
           charSubTab = 'primary';
           sectionFilter = 'all';
+          dictLevel = 'all';
+          dictUnit = 'all';
+          flashIndex = 0;
+          flashFlipped = false;
           renderAll();
           const c = window.LingoApp.COURSES[cid];
           showToast(c.name + ' (' + c.levelBadge + ') 코스로 전환했습니다.');
@@ -1063,15 +1067,64 @@ window.LingoApp.UI = (function () {
     const course = getCourse();
     const masteryMap = (s.progress[s.activeCourse] && s.progress[s.activeCourse].mastery) || {};
 
-    let allItems = [];
+    const sectionMap = {};
+    course.sections.forEach(function (sec) {
+      sectionMap[sec.id] = sec;
+    });
+    if (dictLevel !== 'all' && !sectionMap[dictLevel]) {
+      dictLevel = 'all';
+    }
+
+    const unitsInLevel = course.units.filter(function (u) {
+      return dictLevel === 'all' || u.sectionId === dictLevel;
+    });
+    if (dictUnit !== 'all' && !unitsInLevel.some(function (u) { return u.id === dictUnit; })) {
+      dictUnit = 'all';
+    }
+
+    const allItems = [];
+    const secStats = {};
+    course.sections.forEach(function (sec) {
+      secStats[sec.id] = { count: 0, mastered: 0, review: 0 };
+    });
+
     course.units.forEach(function (u) {
+      const sec = sectionMap[u.sectionId] || { level: '', color: 'var(--accent)', title: '' };
       u.vocab.forEach(function (v) {
-        allItems.push(Object.assign({ unitId: u.id, unitNum: u.number, unitTitle: u.title, sectionId: u.sectionId }, v));
+        const m = masteryMap[v.id];
+        const isMastered = Boolean(m && m.box >= 2);
+        const isReview = !isMastered && Boolean(m && m.wrong > 0);
+        if (secStats[u.sectionId]) {
+          secStats[u.sectionId].count += 1;
+          if (isMastered) secStats[u.sectionId].mastered += 1;
+          if (isReview) secStats[u.sectionId].review += 1;
+        }
+        allItems.push(Object.assign({
+          unitId: u.id,
+          unitNum: u.number,
+          unitTitle: u.title,
+          sectionId: u.sectionId,
+          sectionLevel: sec.level,
+          sectionColor: sec.color
+        }, v));
       });
     });
 
-    const filtered = allItems.filter(function (v) {
-      if (dictLevel !== 'all' && v.sectionId !== dictLevel) return false;
+    const scopeItems = dictLevel === 'all'
+      ? allItems
+      : allItems.filter(function (v) { return v.sectionId === dictLevel; });
+
+    let scopeMastered = 0;
+    let scopeReview = 0;
+    scopeItems.forEach(function (v) {
+      const m = masteryMap[v.id];
+      if (m && m.box >= 2) scopeMastered += 1;
+      else if (m && m.wrong > 0) scopeReview += 1;
+    });
+    const scopePct = scopeItems.length ? Math.round((scopeMastered / scopeItems.length) * 100) : 0;
+    const activeSec = dictLevel !== 'all' ? sectionMap[dictLevel] : null;
+
+    const filtered = scopeItems.filter(function (v) {
       if (dictUnit !== 'all' && v.unitId !== dictUnit) return false;
       if (dictSearch.trim()) {
         const q = dictSearch.trim().toLowerCase();
@@ -1093,40 +1146,104 @@ window.LingoApp.UI = (function () {
           '<button class="subtab-btn ' + (dictMode === 'flashcard' ? 'active' : '') + '" data-dmode="flashcard">플래시카드</button>' +
         '</div>' +
       '</div>' +
-      '<div class="dict-toolbar">' +
-        '<input id="dict-search-input" class="search-input" type="search" placeholder="한자, 발음, 한국어 뜻 검색..." value="' + esc(dictSearch) + '">' +
-        '<select id="dict-level-select" class="search-input" style="flex:0 0 auto;min-width:140px">' +
-          '<option value="all">모든 레벨</option>';
+      '<div class="dict-level-tabs" role="tablist" aria-label="급수별 단어장">' +
+        '<button type="button" class="dict-level-tab ' + (dictLevel === 'all' ? 'active' : '') + '" data-dlevel="all">' +
+          '<span>전체</span><span class="dict-level-count">' + allItems.length + '</span>' +
+        '</button>';
 
     course.sections.forEach(function (sec) {
-      html += '<option value="' + sec.id + '" ' + (dictLevel === sec.id ? 'selected' : '') + '>' + esc(sec.level) + '</option>';
+      const cnt = secStats[sec.id] ? secStats[sec.id].count : 0;
+      html +=
+        '<button type="button" class="dict-level-tab ' + (dictLevel === sec.id ? 'active' : '') + '" data-dlevel="' + esc(sec.id) + '">' +
+          '<span class="dict-level-dot" style="background:' + esc(sec.color) + '"></span>' +
+          '<span>' + esc(sec.level) + '</span>' +
+          '<span class="dict-level-count">' + cnt + '</span>' +
+        '</button>';
     });
-    html += '</select><select id="dict-unit-select" class="search-input" style="flex:0 0 auto;min-width:160px"><option value="all">모든 단원</option>';
-    course.units.forEach(function (u) {
-      html += '<option value="' + u.id + '" ' + (dictUnit === u.id ? 'selected' : '') + '>' + u.number + '단원: ' + esc(u.title) + '</option>';
-    });
+    html += '</div>';
+
+    html +=
+      '<div class="dict-level-summary">' +
+        '<div class="dict-level-summary-top">' +
+          '<strong>' + (activeSec ? esc(activeSec.level + ' · ' + activeSec.title) : '전체 급수') + '</strong>' +
+          '<div class="dict-level-summary-meta">' +
+            '<span>숙달 ' + scopeMastered + ' / ' + scopeItems.length + ' (' + scopePct + '%)</span>' +
+            (scopeReview > 0 ? '<span class="dict-review-pill">복습 필요 ' + scopeReview + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + scopePct + '%;background:' + (activeSec ? esc(activeSec.color) : 'var(--accent)') + '"></div></div>' +
+      '</div>';
+
+    html +=
+      '<div class="dict-toolbar">' +
+        '<input id="dict-search-input" class="search-input" type="search" placeholder="한자, 발음, 한국어 뜻 검색..." value="' + esc(dictSearch) + '">' +
+        '<select id="dict-unit-select" class="search-input" style="flex:0 0 auto;min-width:170px">' +
+          '<option value="all">' + (activeSec ? esc(activeSec.level) + ' 전체 단원' : '모든 단원') + '</option>';
+
+    if (dictLevel === 'all') {
+      course.sections.forEach(function (sec) {
+        html += '<optgroup label="' + esc(sec.level) + '">';
+        course.units.filter(function (u) { return u.sectionId === sec.id; }).forEach(function (u) {
+          html += '<option value="' + esc(u.id) + '" ' + (dictUnit === u.id ? 'selected' : '') + '>' + u.number + '단원: ' + esc(u.title) + '</option>';
+        });
+        html += '</optgroup>';
+      });
+    } else {
+      unitsInLevel.forEach(function (u) {
+        html += '<option value="' + esc(u.id) + '" ' + (dictUnit === u.id ? 'selected' : '') + '>' + u.number + '단원: ' + esc(u.title) + '</option>';
+      });
+    }
     html += '</select></div>';
 
     if (!filtered.length) {
       html += '<div class="side-card"><p style="margin:0;text-align:center">검색 조건에 맞는 단어가 없습니다.</p></div>';
     } else if (dictMode === 'list') {
-      html += '<div class="dict-list">';
-      filtered.forEach(function (v) {
-        const m = masteryMap[v.id];
-        const badge = m && m.box >= 2 ? '숙달' : (m && m.wrong > 0 ? '복습 필요' : v.unitNum + '단원');
+      course.sections.forEach(function (sec) {
+        const secItems = filtered.filter(function (v) { return v.sectionId === sec.id; });
+        if (!secItems.length) return;
+        let groupMastered = 0;
+        secItems.forEach(function (v) {
+          const m = masteryMap[v.id];
+          if (m && m.box >= 2) groupMastered += 1;
+        });
+
         html +=
-          '<div class="dict-item">' +
-            '<div>' +
-              '<div><span class="dict-word">' + esc(v.text) + '</span>' +
-              (s.settings.showReading ? '<span class="dict-reading">' + esc(v.reading) + '</span>' : '') +
-              (s.settings.showRomaji && v.romaji ? '<span class="dict-reading" style="color:var(--text-muted)">[' + esc(v.romaji) + ']</span>' : '') +
+          '<section class="dict-level-group">' +
+            '<div class="dict-group-header">' +
+              '<div class="dict-group-title-wrap">' +
+                '<span class="dict-level-badge" style="background:' + esc(sec.color) + '">' + esc(sec.level) + '</span>' +
+                '<span class="dict-group-title">' + esc(sec.title) + '</span>' +
               '</div>' +
-              '<div class="dict-ko">' + esc(v.ko) + ' · <small>' + esc(badge) + '</small></div>' +
+              '<span class="dict-group-meta">' + secItems.length + '개 · 숙달 ' + groupMastered + '개</span>' +
             '</div>' +
-            '<button class="audio-btn" style="width:42px;height:42px;font-size:18px" data-speak="' + esc(v.text) + '" aria-label="발음 듣기">' + ICONS.speaker + '</button>' +
-          '</div>';
+            '<div class="dict-list">';
+
+        secItems.forEach(function (v) {
+          const m = masteryMap[v.id];
+          let statusCls = 'new';
+          let statusLabel = '학습 전';
+          if (m && m.box >= 2) {
+            statusCls = 'mastered';
+            statusLabel = '숙달';
+          } else if (m && m.wrong > 0) {
+            statusCls = 'review';
+            statusLabel = '복습 필요';
+          }
+          html +=
+            '<div class="dict-item">' +
+              '<div>' +
+                '<div><span class="dict-word">' + esc(v.text) + '</span>' +
+                (s.settings.showReading ? '<span class="dict-reading">' + esc(v.reading) + '</span>' : '') +
+                (s.settings.showRomaji && v.romaji ? '<span class="dict-reading" style="color:var(--text-muted)">[' + esc(v.romaji) + ']</span>' : '') +
+                '</div>' +
+                '<div class="dict-ko">' + esc(v.ko) + ' · <small>' + v.unitNum + '단원</small> <span class="dict-status ' + statusCls + '">' + statusLabel + '</span></div>' +
+              '</div>' +
+              '<button class="audio-btn" style="width:42px;height:42px;font-size:18px" data-speak="' + esc(v.text) + '" aria-label="발음 듣기">' + ICONS.speaker + '</button>' +
+            '</div>';
+        });
+
+        html += '</div></section>';
       });
-      html += '</div>';
     } else {
       if (flashIndex >= filtered.length) flashIndex = 0;
       const card = filtered[flashIndex];
@@ -1135,7 +1252,7 @@ window.LingoApp.UI = (function () {
         '<div class="flashcard-stage">' +
           '<div id="flashcard-inner" class="flashcard-inner ' + (flashFlipped ? 'flipped' : '') + '">' +
             '<div class="flashcard-face">' +
-              '<span class="q-badge">' + card.unitNum + '단원 · ' + esc(card.pos) + '</span>' +
+              '<span class="q-badge">' + esc(card.sectionLevel) + ' · ' + card.unitNum + '단원 · ' + esc(card.pos) + '</span>' +
               '<div style="font-size:48px;font-weight:800;margin:8px 0">' + esc(card.text) + '</div>' +
               (s.settings.showReading ? '<div style="font-size:18px;color:var(--indigo);font-weight:700">' + esc(card.reading) + '</div>' : '') +
               '<button class="audio-btn" id="flash-speak-btn" style="margin-top:16px" aria-label="단어 듣기">' + ICONS.speaker + '</button>' +
@@ -1148,46 +1265,24 @@ window.LingoApp.UI = (function () {
           '</div>' +
         '</div>' +
         '<div class="flashcard-nav">' +
-          '<button class="btn-secondary" id="flash-prev-btn">◀ 이전</button>' +
+          '<button class="btn-secondary" id="flash-prev-btn">' + ICONS.chevronLeft + ' 이전</button>' +
           '<button class="btn-blue" id="flash-flip-btn">뒤집기 (Space)</button>' +
-          '<button class="btn-secondary" id="flash-next-btn">다음 ▶</button>' +
+          '<button class="btn-secondary" id="flash-next-btn">다음 ' + ICONS.chevronRight + '</button>' +
         '</div>';
     }
 
     const view = document.getElementById('main-view');
     view.innerHTML = html;
 
-    view.querySelectorAll('.hero-course-pill[data-hero-course]').forEach(function (btn) {
+    view.querySelectorAll('.dict-level-tab[data-dlevel]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        const cid = btn.dataset.heroCourse;
-        if (cid !== Storage.getState().activeCourse) {
-          Storage.setActiveCourse(cid);
-          charSubTab = 'primary';
-          sectionFilter = 'all';
-          renderAll();
-          const c = window.LingoApp.COURSES[cid];
-          showToast(c.name + ' (' + c.levelBadge + ') 코스로 전환했습니다.');
-        }
+        dictLevel = btn.dataset.dlevel;
+        dictUnit = 'all';
+        flashIndex = 0;
+        flashFlipped = false;
+        renderDictionaryTab();
       });
     });
-
-    const bentoNext = document.getElementById('bento-next-btn');
-    if (bentoNext) bentoNext.addEventListener('click', startNextRecommendedLesson);
-
-    const bentoReview = document.getElementById('bento-review-btn');
-    if (bentoReview) {
-      bentoReview.addEventListener('click', function () {
-        startLesson(Engine.generateQuickReviewLesson(s.activeCourse));
-      });
-    }
-
-    const bentoDict = document.getElementById('bento-dict-btn');
-    if (bentoDict) {
-      bentoDict.addEventListener('click', function () {
-        Storage.setActiveTab('dictionary');
-        renderAll();
-      });
-    }
 
     const searchInput = document.getElementById('dict-search-input');
     if (searchInput) {
@@ -1202,19 +1297,12 @@ window.LingoApp.UI = (function () {
         }
       });
     }
-    const lvlSel = document.getElementById('dict-level-select');
-    if (lvlSel) {
-      lvlSel.addEventListener('change', function () {
-        dictLevel = lvlSel.value;
-        flashIndex = 0;
-        renderDictionaryTab();
-      });
-    }
     const unitSel = document.getElementById('dict-unit-select');
     if (unitSel) {
       unitSel.addEventListener('change', function () {
         dictUnit = unitSel.value;
         flashIndex = 0;
+        flashFlipped = false;
         renderDictionaryTab();
       });
     }
@@ -2645,6 +2733,183 @@ window.LingoApp.UI = (function () {
     return Boolean(examRunner && !examRunner.finished);
   }
 
+  // ==================== STAT DETAIL MODAL (STREAK / XP) ====================
+  function getRecentDays(count) {
+    const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+    const out = [];
+    const now = new Date();
+    for (let i = count - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      out.push({
+        key: y + '-' + m + '-' + day,
+        weekday: weekdays[d.getDay()],
+        dayNum: d.getDate(),
+        isToday: i === 0
+      });
+    }
+    return out;
+  }
+
+  function closeStatModal() {
+    const modal = document.getElementById('stat-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function openStatModal(kind) {
+    const modal = document.getElementById('stat-modal');
+    const badgeEl = document.getElementById('stat-modal-badge');
+    const titleEl = document.getElementById('stat-modal-title');
+    const bodyEl = document.getElementById('stat-modal-body');
+    if (!modal || !badgeEl || !titleEl || !bodyEl) return;
+
+    const s = Storage.getState();
+    const zhStats = Storage.getCourseStats('zh');
+    const jaStats = Storage.getCourseStats('ja');
+    const history = (s.stats && s.stats.history) || {};
+    const days = getRecentDays(7);
+    const todayKey = days[days.length - 1].key;
+    const goal = s.settings.dailyGoal || 50;
+
+    if (kind === 'streak') {
+      const studiedToday = (history[todayKey] || 0) > 0 || s.stats.lastStudyDate === todayKey;
+      badgeEl.textContent = '연속 학습 · STREAK';
+      titleEl.textContent = s.stats.streak > 0 ? s.stats.streak + '일 연속 학습 중' : '연속 학습 시작 전';
+
+      let html =
+        '<div class="stat-modal-intro">' +
+          '<p>상단 주황 불꽃은 하루도 빠지지 않고 연속으로 학습한 일수(스트릭)입니다. 매일 레슨, 모의시험, 또는 쓰기 연습을 1회 이상 완료하면 1일씩 늘어납니다.</p>' +
+        '</div>' +
+        '<div class="stat-status-banner ' + (studiedToday ? 'done' : 'pending') + '">' +
+          (studiedToday
+            ? '오늘 학습을 완료했습니다. 내일 이어서 학습하면 ' + (s.stats.streak + 1) + '일 연속이 됩니다.'
+            : '오늘 아직 학습 기록이 없습니다. 레슨 1개만 완료하면 연속 학습 기록이 이어집니다.') +
+        '</div>' +
+        '<div class="stat-section-label">최근 7일 학습 현황</div>' +
+        '<div class="stat-week-grid">';
+
+      days.forEach(function (d) {
+        const xp = history[d.key] || 0;
+        const active = xp > 0;
+        html +=
+          '<div class="stat-day-col">' +
+            '<span class="stat-day-week' + (d.isToday ? ' today' : '') + '">' + (d.isToday ? '오늘' : d.weekday) + '</span>' +
+            '<span class="stat-day-dot' + (active ? ' active' : '') + (d.isToday ? ' today' : '') + '">' +
+              (active ? ICONS.check : String(d.dayNum)) +
+            '</span>' +
+            '<span class="stat-day-xp">' + (active ? xp + ' XP' : '-') + '</span>' +
+          '</div>';
+      });
+
+      html +=
+        '</div>' +
+        '<div class="stat-modal-actions">' +
+          '<button type="button" class="btn-primary" id="stat-modal-continue-btn">학습 이어가기</button>' +
+          '<button type="button" class="btn-secondary" id="stat-modal-profile-btn">프로필 전체 보기</button>' +
+        '</div>';
+
+      bodyEl.innerHTML = html;
+    } else {
+      const dailyXp = s.stats.dailyXp || 0;
+      const goalPct = Math.min(100, Math.round((dailyXp / goal) * 100));
+      const dayXps = days.map(function (d) { return history[d.key] || 0; });
+      const maxXp = Math.max.apply(null, [goal, 10].concat(dayXps));
+      const examHistory = Storage.getExamHistory ? Storage.getExamHistory() : (s.examHistory || {});
+      const totalExamAttempts = Object.keys(examHistory).reduce(function (sum, eid) {
+        return sum + ((examHistory[eid] && examHistory[eid].attempts) || 0);
+      }, 0);
+
+      badgeEl.textContent = '경험치 · XP';
+      titleEl.textContent = '총 ' + s.stats.totalXp + ' XP';
+
+      let html =
+        '<div class="stat-modal-intro">' +
+          '<p>상단 초록 번개는 지금까지 쌓은 누적 경험치(XP)입니다. 레슨 완료, 모의시험 응시, 한자·가나 쓰기 채점(65점 이상)을 통해 자동으로 적립됩니다.</p>' +
+        '</div>' +
+        '<div class="stat-goal-box">' +
+          '<div class="stat-goal-top">' +
+            '<strong>오늘의 목표: ' + dailyXp + ' / ' + goal + ' XP</strong>' +
+            '<span>' + goalPct + '%</span>' +
+          '</div>' +
+          '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + goalPct + '%"></div></div>' +
+          '<div class="stat-goal-pills">' +
+            '<span class="stat-goal-label">일일 목표 설정</span>' +
+            '<div class="stat-goal-btn-group">' +
+              [30, 50, 100].map(function (g) {
+                return '<button type="button" class="filter-pill ' + (goal === g ? 'active' : '') + '" data-stat-goal="' + g + '">' + g + ' XP</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="stat-section-label">최근 7일 XP 추이</div>' +
+        '<div class="stat-xp-bars">';
+
+      days.forEach(function (d, idx) {
+        const xp = dayXps[idx];
+        const barPct = xp > 0 ? Math.max(8, Math.round((xp / maxXp) * 100)) : 0;
+        html +=
+          '<div class="stat-xp-bar-col">' +
+            '<span class="stat-xp-bar-val">' + (xp > 0 ? xp : '') + '</span>' +
+            '<div class="stat-xp-bar-track">' +
+              '<div class="stat-xp-bar-fill' + (d.isToday ? ' today' : '') + '" style="height:' + barPct + '%"></div>' +
+            '</div>' +
+            '<span class="stat-xp-bar-day' + (d.isToday ? ' today' : '') + '">' + (d.isToday ? '오늘' : d.weekday) + '</span>' +
+          '</div>';
+      });
+
+      html +=
+        '</div>' +
+        '<div class="stat-mini-grid">' +
+          '<div class="stat-mini-card"><span>완료 레슨</span><strong>' + s.stats.lessonsCompleted + '회</strong></div>' +
+          '<div class="stat-mini-card"><span>익힌 어휘</span><strong>' + (zhStats.masteredVocab + jaStats.masteredVocab) + '개</strong></div>' +
+          '<div class="stat-mini-card"><span>모의시험 응시</span><strong>' + totalExamAttempts + '회</strong></div>' +
+        '</div>' +
+        '<div class="stat-modal-actions">' +
+          '<button type="button" class="btn-blue" id="stat-modal-review-btn">5분 빠른 복습 (+XP)</button>' +
+          '<button type="button" class="btn-secondary" id="stat-modal-profile-btn">프로필 전체 보기</button>' +
+        '</div>';
+
+      bodyEl.innerHTML = html;
+    }
+
+    const contBtn = document.getElementById('stat-modal-continue-btn');
+    if (contBtn) {
+      contBtn.addEventListener('click', function () {
+        closeStatModal();
+        startNextRecommendedLesson();
+      });
+    }
+    const revBtn = document.getElementById('stat-modal-review-btn');
+    if (revBtn) {
+      revBtn.addEventListener('click', function () {
+        closeStatModal();
+        startLesson(Engine.generateQuickReviewLesson(Storage.getState().activeCourse));
+      });
+    }
+    const profBtn = document.getElementById('stat-modal-profile-btn');
+    if (profBtn) {
+      profBtn.addEventListener('click', function () {
+        closeStatModal();
+        Storage.setActiveTab('profile');
+        renderAll();
+      });
+    }
+    bodyEl.querySelectorAll('[data-stat-goal]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const g = Number(btn.dataset.statGoal);
+        Storage.updateSettings({ dailyGoal: g });
+        renderHeaderAndNav();
+        renderRightPanel();
+        openStatModal('xp');
+        showToast('일일 목표를 ' + g + ' XP로 변경했습니다.');
+      });
+    });
+
+    modal.classList.remove('hidden');
+  }
+
   function renderMainView() {
     if (Writing) Writing.destroy();
     const tab = Storage.getState().activeTab;
@@ -2668,6 +2933,11 @@ window.LingoApp.UI = (function () {
 
   function handleKeydown(e) {
     if (e.key === 'Escape') {
+      const stModal = document.getElementById('stat-modal');
+      if (stModal && !stModal.classList.contains('hidden')) {
+        closeStatModal();
+        return;
+      }
       const gbModal = document.getElementById('guidebook-modal');
       if (gbModal && !gbModal.classList.contains('hidden')) {
         gbModal.classList.add('hidden');
@@ -2790,6 +3060,8 @@ window.LingoApp.UI = (function () {
     handleKeydown: handleKeydown,
     showToast: showToast,
     triggerGoogleSignIn: triggerGoogleSignIn,
+    openStatModal: openStatModal,
+    closeStatModal: closeStatModal,
     setCharSubTab: function (t) { charSubTab = t; }
   };
 })();

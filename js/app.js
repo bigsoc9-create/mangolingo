@@ -75,6 +75,20 @@ window.LingoApp = window.LingoApp || {};
       UI.renderAll();
     });
 
+    const streakPill = document.getElementById('top-streak-pill');
+    if (streakPill) {
+      streakPill.addEventListener('click', function () {
+        UI.openStatModal('streak');
+      });
+    }
+
+    const xpPill = document.getElementById('top-xp-pill');
+    if (xpPill) {
+      xpPill.addEventListener('click', function () {
+        UI.openStatModal('xp');
+      });
+    }
+
     document.getElementById('top-hearts-pill').addEventListener('click', function () {
       const s = Storage.getState();
       if (s.settings.unlimitedHearts) {
@@ -108,6 +122,22 @@ window.LingoApp = window.LingoApp || {};
         document.getElementById('guidebook-modal').classList.add('hidden');
       }
     });
+
+    // Stat detail modal close
+    const statModalCloseBtn = document.getElementById('stat-modal-close-btn');
+    if (statModalCloseBtn) {
+      statModalCloseBtn.addEventListener('click', function () {
+        UI.closeStatModal();
+      });
+    }
+    const statModal = document.getElementById('stat-modal');
+    if (statModal) {
+      statModal.addEventListener('click', function (e) {
+        if (e.target.id === 'stat-modal') {
+          UI.closeStatModal();
+        }
+      });
+    }
 
     // Mock exam modal controls
     const examCloseBtn = document.getElementById('exam-close-btn');

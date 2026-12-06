@@ -53,18 +53,18 @@
           <button class="icon-btn" id="toggle-dark-btn" title="다크 모드 전환" aria-label="다크 모드"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
 
           <div class="header-stats">
-            <div class="stat-pill stat-streak" title="연속 학습일">
+            <button type="button" class="stat-pill stat-streak" id="top-streak-pill" title="연속 학습일 상세 보기" aria-label="연속 학습일 상세 보기">
               <span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c.5 4.2-3 6.2-3 10a5 5 0 0 0 10 0c0-3-1.8-5.4-3-6.8-.2 1.8-1.4 2.8-2.3 2.8-.9 0-1.7-.9-1.7-2.2V2z"/><path d="M8.5 14.5c0 2 1.6 3.5 3.5 3.5"/></svg></span>
               <strong id="top-streak">0</strong>
-            </div>
-            <div class="stat-pill stat-xp" title="총 XP">
+            </button>
+            <button type="button" class="stat-pill stat-xp" id="top-xp-pill" title="누적 XP 및 오늘의 목표 보기" aria-label="누적 XP 및 오늘의 목표 보기">
               <span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
               <strong id="top-xp">0</strong>
-            </div>
-            <div class="stat-pill stat-hearts" id="top-hearts-pill" title="남은 하트 (클릭하여 회복)">
+            </button>
+            <button type="button" class="stat-pill stat-hearts" id="top-hearts-pill" title="남은 하트 (클릭하여 회복)" aria-label="남은 하트 회복">
               <span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
               <strong id="top-hearts">5</strong>
-            </div>
+            </button>
           </div>
 
           <button id="header-auth-btn" class="auth-header-btn" type="button" title="Google 계정 동기화">로그인</button>
@@ -185,6 +185,20 @@
         <button id="guidebook-close-btn" class="modal-close-btn" aria-label="닫기">✕</button>
       </div>
       <div id="guidebook-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Stat Detail Modal (Streak / XP) -->
+  <div id="stat-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="학습 지표 상세">
+    <div class="modal-card stat-modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="stat-modal-badge" class="modal-badge">학습 지표</span>
+          <h2 id="stat-modal-title">상세 기록</h2>
+        </div>
+        <button id="stat-modal-close-btn" class="modal-close-btn" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div id="stat-modal-body" class="modal-body"></div>
     </div>
   </div>
 
