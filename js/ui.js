@@ -40,6 +40,8 @@ window.LingoApp.UI = (function () {
   };
 
   let sectionFilter = 'all';
+  let expandedUnits = {};
+  let trainingSubTab = 'characters'; // characters | compose | exam
   let examFilter = 'all';
   let examReadingOverride = null; // null (default per exam) | true | false
   let charSubTab = 'primary'; // primary | secondary | quiz | writing
@@ -58,10 +60,12 @@ window.LingoApp.UI = (function () {
   let composeLevel = 'all';
   let composeStatus = 'all'; // all | unpassed | review | passed
   let composeMode = 'studio'; // studio | list
+  let composeFilterOpen = false;
   let composeSelectedId = null;
   let composeInput = '';
   let composeResult = null;
   let composeHints = { vocab: false, grammar: false, reading: false };
+  let viewportBound = false;
 
   // Active lesson & exam state
   let runner = null;
@@ -103,15 +107,78 @@ window.LingoApp.UI = (function () {
     return raw;
   }
 
-  function navigateToTab(tab) {
+  function normalizeTab(tab) {
+    if (tab === 'characters' || tab === 'compose' || tab === 'exam') {
+      trainingSubTab = tab;
+      return 'training';
+    }
+    const valid = ['learn', 'training', 'practice', 'dictionary', 'profile'];
+    return valid.indexOf(tab) !== -1 ? tab : 'learn';
+  }
+
+  function navigateToTab(tab, subTab) {
     const s = Storage.getState();
-    const targetTab = tab || 'learn';
-    const changed = s.activeTab !== targetTab;
-    if (changed) {
+    const targetTab = normalizeTab(tab || 'learn');
+    const prevSub = trainingSubTab;
+    if (subTab && (subTab === 'characters' || subTab === 'compose' || subTab === 'exam')) {
+      trainingSubTab = subTab;
+    }
+    const changed = normalizeTab(s.activeTab) !== targetTab || prevSub !== trainingSubTab;
+    if (changed || s.activeTab !== targetTab) {
+      composeFilterOpen = false;
       Storage.setActiveTab(targetTab);
       renderAll();
     }
     window.scrollTo({ top: 0, behavior: changed ? 'auto' : 'smooth' });
+  }
+
+  function renderTrainingHubBar() {
+    const cid = Storage.getState().activeCourse;
+    const charLabel = cid === 'zh' ? '문자·성조' : '문자·가나';
+    return '<div class="training-hub-tabs" role="tablist" aria-label="연습 세부 메뉴">' +
+      '<button type="button" class="training-hub-tab ' + (trainingSubTab === 'characters' ? 'active' : '') + '" data-trtab="characters" role="tab" aria-selected="' + (trainingSubTab === 'characters' ? 'true' : 'false') + '">' + ICONS.pen + ' <span>' + charLabel + '</span></button>' +
+      '<button type="button" class="training-hub-tab ' + (trainingSubTab === 'compose' ? 'active' : '') + '" data-trtab="compose" role="tab" aria-selected="' + (trainingSubTab === 'compose' ? 'true' : 'false') + '">' + ICONS.check + ' <span>작문</span></button>' +
+      '<button type="button" class="training-hub-tab ' + (trainingSubTab === 'exam' ? 'active' : '') + '" data-trtab="exam" role="tab" aria-selected="' + (trainingSubTab === 'exam' ? 'true' : 'false') + '">' + ICONS.clipboard + ' <span>모의시험</span></button>' +
+    '</div>';
+  }
+
+  function wireTrainingHubTabs(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-trtab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const nextSub = btn.dataset.trtab;
+        if (nextSub && nextSub !== trainingSubTab) {
+          trainingSubTab = nextSub;
+          composeFilterOpen = false;
+          renderMainView();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      });
+    });
+  }
+
+  function ensureVisualViewportDocking() {
+    if (viewportBound || typeof window === 'undefined') return;
+    viewportBound = true;
+    const updateKbState = function () {
+      const active = document.activeElement;
+      const isComposeInput = Boolean(active && active.id === 'compose-input');
+      let kbOffset = 0;
+      if (window.visualViewport) {
+        const vv = window.visualViewport;
+        kbOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      }
+      document.documentElement.style.setProperty('--kb-offset', kbOffset + 'px');
+      document.body.classList.toggle('kb-open', isComposeInput && kbOffset > 80);
+    };
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateKbState);
+      window.visualViewport.addEventListener('scroll', updateKbState);
+    }
+    document.addEventListener('focusin', updateKbState);
+    document.addEventListener('focusout', function () {
+      setTimeout(updateKbState, 60);
+    });
   }
 
   function showToast(msg) {
@@ -171,26 +238,14 @@ window.LingoApp.UI = (function () {
     const darkBtn = document.getElementById('toggle-dark-btn');
     if (darkBtn) darkBtn.innerHTML = s.settings.darkMode ? ICONS.sun : ICONS.moon;
 
-    // Top Ribbon
-    const ribbonText = document.getElementById('ribbon-goal-text');
-    if (ribbonText) {
-      ribbonText.textContent = course.name + ' (' + course.levelBadge + ') · 레슨 ' + cStats.doneLessons + '/' + cStats.totalLessons + ' · 익힌 어휘 ' + cStats.masteredVocab + '/' + cStats.totalVocab;
-    }
-
     // Quick toggles
     const readBtn = document.getElementById('toggle-reading-btn');
     const readLbl = document.getElementById('toggle-reading-label');
     if (readBtn && readLbl) {
       readBtn.classList.toggle('active', Boolean(s.settings.showReading));
+      readBtn.setAttribute('aria-pressed', String(Boolean(s.settings.showReading)));
       const labelPrefix = s.activeCourse === 'zh' ? '병음' : '후리가나';
       readLbl.textContent = labelPrefix + (s.settings.showReading ? ' ON' : ' OFF');
-    }
-
-    const unlockBtn = document.getElementById('toggle-unlock-btn');
-    const unlockLbl = document.getElementById('toggle-unlock-label');
-    if (unlockBtn && unlockLbl) {
-      unlockBtn.classList.toggle('active', Boolean(s.settings.unlockAll));
-      unlockLbl.textContent = s.settings.unlockAll ? '전체열림' : '순차학습';
     }
 
     // Header auth button
@@ -213,8 +268,15 @@ window.LingoApp.UI = (function () {
     }
 
     // Nav tabs
+    const currentNavTab = normalizeTab(s.activeTab);
     document.querySelectorAll('#desktop-nav .nav-item, #mobile-nav .bottom-nav-item').forEach(function (btn) {
-      btn.classList.toggle('active', btn.dataset.tab === s.activeTab);
+      const isCurrent = btn.dataset.tab === currentNavTab;
+      btn.classList.toggle('active', isCurrent);
+      if (isCurrent) {
+        btn.setAttribute('aria-current', 'page');
+      } else {
+        btn.removeAttribute('aria-current');
+      }
     });
   }
 
@@ -232,21 +294,18 @@ window.LingoApp.UI = (function () {
         '<div class="side-card-title"><span>' + esc(course.name) + ' 진행도</span><span>' + cStats.doneLessons + ' / ' + cStats.totalLessons + ' (' + lessonPct + '%)</span></div>' +
         '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + lessonPct + '%"></div></div>' +
         '<p class="side-subtext">익힌 어휘: <strong>' + cStats.masteredVocab + ' / ' + cStats.totalVocab + '</strong>개</p>' +
-        '<div style="display:flex;gap:8px;margin-top:12px;">' +
-          '<button class="btn-blue" id="side-quick-review-btn" style="flex:1">빠른 복습</button>' +
-          (mistakes > 0 ? '<button class="btn-secondary" id="side-mistake-btn">오답 ' + mistakes + '</button>' : '') +
-        '</div>' +
+        (mistakes > 0 ? '<div style="margin-top:12px;"><button class="btn-secondary" id="side-mistake-btn" style="width:100%">오답 ' + mistakes + '개 집중 복습</button></div>' : '') +
       '</div>' +
 
       '<div class="side-card">' +
         '<div class="side-card-title"><span>표시 및 학습 설정</span></div>' +
-        '<div class="option-row"><span>' + (s.activeCourse === 'zh' ? '병음(Pinyin) 표시' : '후리가나 표시') + '</span>' +
+        '<div class="option-row"><span>' + (s.activeCourse === 'zh' ? '병음 표시 (성조 포함)' : '후리가나 표시') + '</span>' +
           '<button class="switch ' + (s.settings.showReading ? 'on' : '') + '" data-setting="showReading" aria-label="읽기 표시 전환"></button></div>' +
         (s.activeCourse === 'zh'
-          ? '<div class="option-row"><span>병음 성조 기호 숨기기</span><button class="switch ' + (s.settings.showPlainPinyin ? 'on' : '') + '" data-setting="showPlainPinyin" aria-label="병음 성조 기호 숨기기"></button></div>'
+          ? '<div class="option-row"><span>병음 성조 기호 빼기 (알파벳만)</span><button class="switch ' + (s.settings.showPlainPinyin ? 'on' : '') + '" data-setting="showPlainPinyin" aria-label="병음 성조 기호 빼기"></button></div>'
           : '') +
         (s.activeCourse === 'ja'
-          ? '<div class="option-row"><span>로마자(Romaji) 표시</span><button class="switch ' + (s.settings.showRomaji ? 'on' : '') + '" data-setting="showRomaji" aria-label="로마자 표시 전환"></button></div>'
+          ? '<div class="option-row"><span>로마자 발음 함께 표시</span><button class="switch ' + (s.settings.showRomaji ? 'on' : '') + '" data-setting="showRomaji" aria-label="로마자 발음 표시 전환"></button></div>'
           : '') +
         '<div class="option-row"><span>효과음</span><button class="switch ' + (s.settings.soundOn ? 'on' : '') + '" data-setting="soundOn" aria-label="효과음 전환"></button></div>' +
       '</div>' +
@@ -356,6 +415,9 @@ window.LingoApp.UI = (function () {
     course.sections.forEach(function (sec) {
       html += '<button class="filter-pill ' + (sectionFilter === sec.id ? 'active' : '') + '" data-sec="' + sec.id + '">' + esc(sec.level) + '</button>';
     });
+    if (nextStep && nextStep.unit) {
+      html += '<button class="jump-current-btn" id="jump-current-unit-btn" type="button">' + ICONS.compass + ' <span>현재 단원 이동 (' + esc(nextStep.unit.shortLabel || (nextStep.unit.number + '단원')) + ')</span></button>';
+    }
 
     html +=
           '</div>' +
@@ -386,6 +448,14 @@ window.LingoApp.UI = (function () {
         '</div>' +
       '</section>';
 
+    const activeUnitId = nextStep && nextStep.unit ? nextStep.unit.id : (course.units[0] && course.units[0].id);
+    const visibleUnits = course.units.filter(function (u) {
+      return sectionFilter === 'all' || u.sectionId === sectionFilter;
+    });
+    const defaultOpenUnitId = visibleUnits.some(function (u) { return u.id === activeUnitId; })
+      ? activeUnitId
+      : (visibleUnits[0] && visibleUnits[0].id);
+
     let foundFirstCurrent = false;
 
     course.sections.forEach(function (sec) {
@@ -408,24 +478,30 @@ window.LingoApp.UI = (function () {
           if (Storage.isLessonCompleted(course.id, unit.id, i)) unitDone += 1;
         }
         const unitPct = Math.round((unitDone / 5) * 100);
+        const isExpanded = Object.prototype.hasOwnProperty.call(expandedUnits, unit.id)
+          ? Boolean(expandedUnits[unit.id])
+          : (unit.id === defaultOpenUnitId);
 
         html +=
-          '<div class="unit-card' + (unit.isVocabUnit ? ' vocab-unit-card' : '') + '" style="--unit-color:' + unit.color + '">' +
+          '<div class="unit-card' + (unit.isVocabUnit ? ' vocab-unit-card' : '') + (isExpanded ? '' : ' collapsed') + '" data-unit-card="' + esc(unit.id) + '" style="--unit-color:' + unit.color + '">' +
             '<div class="unit-card-head">' +
-              '<div class="unit-head-left">' +
-                '<div class="unit-icon-box">' + (unit.isVocabUnit ? ('V' + unit.number) : String(unit.number).padStart(2, '0')) + '</div>' +
-                '<div>' +
-                  '<div class="unit-eyebrow">' +
-                    (unit.isVocabUnit ? esc(unit.badgeLabel || ('VOCAB ' + String(unit.number).padStart(2, '0'))) : ('UNIT ' + String(unit.number).padStart(2, '0'))) +
-                    (unit.isVocabUnit ? ' <span class="vocab-unit-badge">공식 어휘 확장 · ' + unit.vocab.length + '단어</span>' : '') +
+              '<button type="button" class="unit-toggle-btn" data-unit-toggle="' + esc(unit.id) + '" aria-expanded="' + (isExpanded ? 'true' : 'false') + '">' +
+                '<div class="unit-head-left">' +
+                  '<div class="unit-icon-box">' + (unit.isVocabUnit ? ('V' + unit.number) : String(unit.number).padStart(2, '0')) + '</div>' +
+                  '<div>' +
+                    '<div class="unit-eyebrow">' +
+                      (unit.isVocabUnit ? esc(unit.badgeLabel || ('VOCAB ' + String(unit.number).padStart(2, '0'))) : ('UNIT ' + String(unit.number).padStart(2, '0'))) +
+                      (unit.isVocabUnit ? ' <span class="vocab-unit-badge">공식 어휘 확장 · ' + unit.vocab.length + '단어</span>' : '') +
+                    '</div>' +
+                    '<h3>' + tgtAuto(unit.title, course.id) + '</h3>' +
+                    '<p>' + esc(unit.subtitle) + '</p>' +
                   '</div>' +
-                  '<h3>' + esc(unit.title) + '</h3>' +
-                  '<p>' + esc(unit.subtitle) + '</p>' +
                 '</div>' +
-              '</div>' +
+                '<span class="unit-chevron" aria-hidden="true">' + ICONS.chevronRight + '</span>' +
+              '</button>' +
               '<div class="unit-head-actions">' +
                 '<span class="unit-progress-pill">' + unitDone + ' / 5 완료</span>' +
-                '<button class="guidebook-btn" data-guidebook="' + unit.id + '">' + ICONS.book + ' 가이드북</button>' +
+                '<button class="guidebook-btn" type="button" data-guidebook="' + unit.id + '">' + ICONS.book + ' 가이드북</button>' +
               '</div>' +
             '</div>' +
             '<div class="unit-mini-bar"><div class="unit-mini-fill" style="width:' + unitPct + '%;background:' + unit.color + '"></div></div>' +
@@ -474,6 +550,7 @@ window.LingoApp.UI = (function () {
 
     const view = document.getElementById('main-view');
     view.innerHTML = html;
+    wireTrainingHubTabs(view);
 
     view.querySelectorAll('.hero-course-pill[data-hero-course]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -524,6 +601,30 @@ window.LingoApp.UI = (function () {
       });
     });
 
+    const jumpBtn = document.getElementById('jump-current-unit-btn');
+    if (jumpBtn && nextStep && nextStep.unit) {
+      jumpBtn.addEventListener('click', function () {
+        sectionFilter = 'all';
+        expandedUnits[nextStep.unit.id] = true;
+        renderLearnTab();
+        const cardEl = document.querySelector('[data-unit-card="' + nextStep.unit.id + '"]');
+        if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
+    view.querySelectorAll('[data-unit-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const uid = btn.dataset.unitToggle;
+        const cardEl = view.querySelector('[data-unit-card="' + uid + '"]');
+        const nextOpen = cardEl ? cardEl.classList.contains('collapsed') : !Boolean(expandedUnits[uid]);
+        expandedUnits[uid] = nextOpen;
+        if (cardEl) {
+          cardEl.classList.toggle('collapsed', !nextOpen);
+          btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+        }
+      });
+    });
+
     view.querySelectorAll('.guidebook-btn[data-guidebook]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         openGuidebook(btn.dataset.guidebook);
@@ -536,7 +637,7 @@ window.LingoApp.UI = (function () {
         const uIdx = Number(btn.dataset.uidx);
         const lIdx = Number(btn.dataset.lidx);
         if (!Storage.isLessonUnlocked(course.id, uIdx, lIdx)) {
-          showToast('이전 단계를 완료하거나 상단의 "자유탐색"을 켜면 바로 학습할 수 있어요.');
+          showToast('이전 단계를 완료하거나 프로필 설정의 "모든 레슨 열기"를 켜면 바로 학습할 수 있어요.');
           return;
         }
         startLesson(Engine.generateLesson(course.id, unitId, lIdx));
@@ -550,7 +651,7 @@ window.LingoApp.UI = (function () {
     if (!unit) return;
 
     document.getElementById('guidebook-badge').textContent = course.name + ' · ' + (unit.isVocabUnit ? ('어휘 ' + unit.number) : (unit.number + '단원')) + ' 가이드북';
-    document.getElementById('guidebook-title').textContent = (unit.isVocabUnit ? (unit.badgeLabel || ('VOCAB ' + String(unit.number).padStart(2, '0'))) : ('UNIT ' + String(unit.number).padStart(2, '0'))) + ' · ' + unit.title;
+    document.getElementById('guidebook-title').innerHTML = esc(unit.isVocabUnit ? (unit.badgeLabel || ('VOCAB ' + String(unit.number).padStart(2, '0'))) : ('UNIT ' + String(unit.number).padStart(2, '0'))) + ' · ' + tgtAuto(unit.title, course.id);
 
     let html = '<p style="font-size:15px;line-height:1.6;margin-top:0">' + esc(unit.guidebook.summary) + '</p>';
     const grammarPoints = (unit.guidebook && unit.guidebook.grammarPoints) || [];
@@ -567,7 +668,7 @@ window.LingoApp.UI = (function () {
           html +=
             '<div class="grammar-example">' +
               '<div>' +
-                '<div style="font-weight:800;font-size:16px" lang="' + langAttr(course.id) + '">' + esc(ex.target) + '</div>' +
+                '<div style="font-weight:700;font-size:16px" lang="' + langAttr(course.id) + '">' + esc(ex.target) + '</div>' +
                 '<div style="font-size:12px;color:var(--reading);font-weight:700">' + esc(formatReading(ex.reading, course.id)) + '</div>' +
                 '<div style="font-size:13px;color:var(--text-muted)">' + esc(ex.ko) + '</div>' +
               '</div>' +
@@ -612,6 +713,7 @@ window.LingoApp.UI = (function () {
 
     if (s.activeCourse === 'zh') {
       let html =
+        renderTrainingHubBar() +
         '<div class="subtabs">' +
           '<button class="subtab-btn ' + (charSubTab === 'primary' ? 'active' : '') + '" data-ctab="primary">성조 연습 (4성+경성)</button>' +
           '<button class="subtab-btn ' + (charSubTab === 'secondary' ? 'active' : '') + '" data-ctab="secondary">성모·운모표</button>' +
@@ -657,7 +759,7 @@ window.LingoApp.UI = (function () {
                 '<span style="font-size:13px;font-weight:700">' + tgt(it.hanzi, 'zh') + ' [' + esc(formatReading(it.example, 'zh')) + ']</span>' +
               '</div>' +
               '<div style="font-size:12px;font-weight:700;margin-top:4px">' + esc(it.ko) + '</div>' +
-              '<div style="font-size:11px;color:var(--text-muted);margin-top:3px">' + esc(it.hint) + '</div>' +
+              '<div style="font-size:12px;color:var(--text-muted);margin-top:3px">' + esc(it.hint) + '</div>' +
             '</button>';
         });
         html += '</div><h3>운모 (주요 모음 18개)</h3><div class="pinyin-grid">';
@@ -669,7 +771,7 @@ window.LingoApp.UI = (function () {
                 '<span style="font-size:13px;font-weight:700">' + tgt(fn.hanzi, 'zh') + ' [' + esc(formatReading(fn.example, 'zh')) + ']</span>' +
               '</div>' +
               '<div style="font-size:12px;font-weight:700;margin-top:4px">' + esc(fn.ko) + '</div>' +
-              '<div style="font-size:11px;color:var(--text-muted);margin-top:3px">' + esc(fn.hint) + '</div>' +
+              '<div style="font-size:12px;color:var(--text-muted);margin-top:3px">' + esc(fn.hint) + '</div>' +
             '</button>';
         });
         html += '</div>';
@@ -691,6 +793,7 @@ window.LingoApp.UI = (function () {
     // Japanese Hiragana / Katakana
     const mode = charSubTab === 'secondary' ? 'katakana' : 'hiragana';
     let html =
+      renderTrainingHubBar() +
       '<div class="subtabs">' +
         '<button class="subtab-btn ' + (charSubTab === 'primary' ? 'active' : '') + '" data-ctab="primary">あ 히라가나 (46자+탁음)</button>' +
         '<button class="subtab-btn ' + (charSubTab === 'secondary' ? 'active' : '') + '" data-ctab="secondary">ア 가타카나 (46자+탁음)</button>' +
@@ -730,7 +833,7 @@ window.LingoApp.UI = (function () {
       '<div class="kana-detail-bar">' +
         '<div class="kana-detail-char" lang="ja">' + esc(activeChar.char) + '</div>' +
         '<div style="flex:1">' +
-          '<div style="font-size:18px;font-weight:800">' + esc(activeChar.romaji) + ' · [' + esc(activeChar.ko) + ']</div>' +
+          '<div style="font-size:18px;font-weight:700">' + esc(activeChar.romaji) + ' · [' + esc(activeChar.ko) + ']</div>' +
           '<div style="font-size:13px;color:var(--text-muted);margin-top:4px">암기 팁: ' + esc(activeChar.mnemonic) + '</div>' +
         '</div>' +
         '<button class="btn-secondary kana-write-jump-btn" id="kana-try-write-btn" type="button">' + ICONS.pen + ' 써보기</button>' +
@@ -1017,6 +1120,7 @@ window.LingoApp.UI = (function () {
   }
 
   function wireCharacterListeners(view, ttsLang, courseId, kanaTable) {
+    wireTrainingHubTabs(view);
     view.querySelectorAll('.subtab-btn[data-ctab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         charSubTab = btn.dataset.ctab;
@@ -1057,11 +1161,13 @@ window.LingoApp.UI = (function () {
 
   // ==================== COMPOSE TAB ====================
   function renderComposeTab() {
+    ensureVisualViewportDocking();
     const s = Storage.getState();
     const course = getCourse();
     const view = document.getElementById('main-view');
     if (!Compose) {
-      view.innerHTML = '<div class="empty-state">작문 모듈을 불러올 수 없습니다.</div>';
+      view.innerHTML = renderTrainingHubBar() + '<div class="empty-state">작문 모듈을 불러올 수 없습니다.</div>';
+      wireTrainingHubTabs(view);
       return;
     }
 
@@ -1108,7 +1214,29 @@ window.LingoApp.UI = (function () {
       return true;
     });
 
+    const statusLabels = { all: '전체 문항', unpassed: '미완료만', review: '재도전 필요', passed: '완료만' };
+    const statusOptionsHtml =
+      '<option value="all" ' + (composeStatus === 'all' ? 'selected' : '') + '>전체 문항</option>' +
+      '<option value="unpassed" ' + (composeStatus === 'unpassed' ? 'selected' : '') + '>미완료만</option>' +
+      '<option value="review" ' + (composeStatus === 'review' ? 'selected' : '') + '>재도전 필요</option>' +
+      '<option value="passed" ' + (composeStatus === 'passed' ? 'selected' : '') + '>완료만</option>';
+
+    let levelTabsInner =
+      '<button type="button" class="dict-level-tab ' + (composeLevel === 'all' ? 'active' : '') + '" data-clevel="all">' +
+        '<span>전체</span><span class="dict-level-count">' + allItems.length + '</span>' +
+      '</button>';
+    course.sections.forEach(function (sec) {
+      const cnt = secStats[sec.id] ? secStats[sec.id].count : 0;
+      levelTabsInner +=
+        '<button type="button" class="dict-level-tab ' + (composeLevel === sec.id ? 'active' : '') + '" data-clevel="' + esc(sec.id) + '">' +
+          '<span class="dict-level-dot" style="background:' + esc(sec.color) + '"></span>' +
+          '<span>' + esc(sec.level) + '</span>' +
+          '<span class="dict-level-count">' + cnt + '</span>' +
+        '</button>';
+    });
+
     let html =
+      renderTrainingHubBar() +
       '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
         '<div>' +
           '<h2 style="margin:0">' + esc(course.name) + ' 직접 작문 스튜디오</h2>' +
@@ -1119,21 +1247,31 @@ window.LingoApp.UI = (function () {
           '<button class="subtab-btn ' + (composeMode === 'list' ? 'active' : '') + '" data-cmode="list">문항 목록 (' + filtered.length + ')</button>' +
         '</div>' +
       '</div>' +
-      '<div class="dict-level-tabs" role="tablist" aria-label="급수별 작문">' +
-        '<button type="button" class="dict-level-tab ' + (composeLevel === 'all' ? 'active' : '') + '" data-clevel="all">' +
-          '<span>전체</span><span class="dict-level-count">' + allItems.length + '</span>' +
-        '</button>';
+      '<div class="compose-filters-desktop">' +
+        '<div class="dict-level-tabs" role="tablist" aria-label="급수별 작문">' + levelTabsInner + '</div>' +
+      '</div>' +
+      '<div class="compose-mobile-filter-bar">' +
+        '<span class="compose-mobile-filter-summary">' + (activeSec ? esc(activeSec.level) : '전체 급수') + ' · ' + esc(statusLabels[composeStatus] || '전체 문항') + ' (' + filtered.length + ')</span>' +
+        '<button type="button" class="btn-secondary compose-filter-open-btn" id="compose-open-filter-btn">필터 변경</button>' +
+      '</div>';
 
-    course.sections.forEach(function (sec) {
-      const cnt = secStats[sec.id] ? secStats[sec.id].count : 0;
+    if (composeFilterOpen) {
       html +=
-        '<button type="button" class="dict-level-tab ' + (composeLevel === sec.id ? 'active' : '') + '" data-clevel="' + esc(sec.id) + '">' +
-          '<span class="dict-level-dot" style="background:' + esc(sec.color) + '"></span>' +
-          '<span>' + esc(sec.level) + '</span>' +
-          '<span class="dict-level-count">' + cnt + '</span>' +
-        '</button>';
-    });
-    html += '</div>';
+        '<div class="compose-filter-sheet-backdrop" id="compose-filter-sheet-backdrop" role="dialog" aria-modal="true" aria-label="작문 필터">' +
+          '<div class="compose-filter-sheet">' +
+            '<div class="compose-filter-sheet-head">' +
+              '<strong>급수 · 상태 필터</strong>' +
+              '<button type="button" class="btn-secondary" id="compose-close-filter-btn">완료</button>' +
+            '</div>' +
+            '<div class="dict-level-tabs" style="flex-wrap:wrap">' + levelTabsInner + '</div>' +
+            '<div style="margin-top:12px">' +
+              '<select id="compose-status-select-mobile" class="compose-status-select" style="width:100%" aria-label="작문 상태 필터">' +
+                statusOptionsHtml +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
 
     html +=
       '<div class="dict-level-summary">' +
@@ -1141,11 +1279,8 @@ window.LingoApp.UI = (function () {
           '<strong>' + (activeSec ? esc(activeSec.level + ' · ' + activeSec.title) : '전체 급수 작문') + '</strong>' +
           '<div class="dict-level-summary-meta">' +
             '<span>완료 ' + scopePassed + ' / ' + scopeItems.length + ' (' + scopePct + '%)</span>' +
-            '<select id="compose-status-select" class="compose-status-select" aria-label="작문 상태 필터">' +
-              '<option value="all" ' + (composeStatus === 'all' ? 'selected' : '') + '>전체 문항</option>' +
-              '<option value="unpassed" ' + (composeStatus === 'unpassed' ? 'selected' : '') + '>미완료만</option>' +
-              '<option value="review" ' + (composeStatus === 'review' ? 'selected' : '') + '>재도전 필요</option>' +
-              '<option value="passed" ' + (composeStatus === 'passed' ? 'selected' : '') + '>완료만</option>' +
+            '<select id="compose-status-select" class="compose-status-select compose-desktop-status" aria-label="작문 상태 필터">' +
+              statusOptionsHtml +
             '</select>' +
           '</div>' +
         '</div>' +
@@ -1271,7 +1406,7 @@ window.LingoApp.UI = (function () {
         '<div class="compose-input-wrap">' +
           '<textarea id="compose-input" class="compose-textarea" lang="' + langAttr(s.activeCourse) + '" rows="2" placeholder="' + esc(placeholder) + '">' + esc(composeInput) + '</textarea>' +
           '<div class="compose-input-foot">' +
-            '<span>' + (isZh ? '성조 기호·띄어쓰기 없이 병음만 입력해도 채점됩니다.' : '한자, 히라가나 또는 로마자 입력 모두 채점됩니다.') + ' · Enter 채점/다음 (줄바꿈 Shift+Enter)</span>' +
+            '<span>' + (isZh ? '성조 기호·띄어쓰기 없이 병음만 입력해도 채점됩니다.' : '한자, 히라가나 또는 로마자 입력 모두 채점됩니다.') + '<span class="compose-kb-hint"> · Enter 채점/다음 (줄바꿈 Shift+Enter)</span></span>' +
           '</div>' +
         '</div>' +
 
@@ -1336,6 +1471,7 @@ window.LingoApp.UI = (function () {
 
   function wireComposeStaticEvents(filtered) {
     const view = document.getElementById('main-view');
+    wireTrainingHubTabs(view);
     view.querySelectorAll('.subtab-btn[data-cmode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         composeMode = btn.dataset.cmode;
@@ -1349,16 +1485,43 @@ window.LingoApp.UI = (function () {
         composeInput = '';
         composeResult = null;
         composeHints = { vocab: false, grammar: false, reading: false };
+        composeFilterOpen = false;
         renderComposeTab();
       });
     });
-    const statusSelect = document.getElementById('compose-status-select');
-    if (statusSelect) {
-      statusSelect.addEventListener('change', function () {
-        composeStatus = statusSelect.value;
-        composeSelectedId = null;
-        composeResult = null;
+    ['compose-status-select', 'compose-status-select-mobile'].forEach(function (selId) {
+      const statusSelect = document.getElementById(selId);
+      if (statusSelect) {
+        statusSelect.addEventListener('change', function () {
+          composeStatus = statusSelect.value;
+          composeSelectedId = null;
+          composeResult = null;
+          composeFilterOpen = false;
+          renderComposeTab();
+        });
+      }
+    });
+    const openFilterBtn = document.getElementById('compose-open-filter-btn');
+    if (openFilterBtn) {
+      openFilterBtn.addEventListener('click', function () {
+        composeFilterOpen = true;
         renderComposeTab();
+      });
+    }
+    const closeFilterBtn = document.getElementById('compose-close-filter-btn');
+    if (closeFilterBtn) {
+      closeFilterBtn.addEventListener('click', function () {
+        composeFilterOpen = false;
+        renderComposeTab();
+      });
+    }
+    const sheetBackdrop = document.getElementById('compose-filter-sheet-backdrop');
+    if (sheetBackdrop) {
+      sheetBackdrop.addEventListener('click', function (e) {
+        if (e.target === sheetBackdrop) {
+          composeFilterOpen = false;
+          renderComposeTab();
+        }
       });
     }
   }
@@ -1609,7 +1772,7 @@ window.LingoApp.UI = (function () {
       startLesson(Engine.generateVocabDrill(s.activeCourse, 'all'));
     });
     document.getElementById('prac-compose-btn').addEventListener('click', function () {
-      navigateToTab('compose');
+      navigateToTab('training', 'compose');
     });
   }
 
@@ -1837,12 +2000,12 @@ window.LingoApp.UI = (function () {
           '<div id="flashcard-inner" class="flashcard-inner ' + (flashFlipped ? 'flipped' : '') + '">' +
             '<div class="flashcard-face">' +
               '<span class="q-badge">' + esc(card.sectionLevel) + ' · ' + esc(cardOrigin) + ' · ' + esc(card.pos) + '</span>' +
-              '<div style="font-size:48px;font-weight:800;margin:8px 0" lang="' + langAttr(s.activeCourse) + '">' + esc(card.text) + '</div>' +
+              '<div style="font-size:48px;font-weight:700;margin:8px 0" lang="' + langAttr(s.activeCourse) + '">' + esc(card.text) + '</div>' +
               (s.settings.showReading ? '<div style="font-size:18px;color:var(--reading);font-weight:700">' + esc(formatReading(card.reading, s.activeCourse)) + '</div>' : '') +
               '<button class="audio-btn" id="flash-speak-btn" style="margin-top:16px" aria-label="단어 듣기">' + ICONS.speaker + '</button>' +
             '</div>' +
             '<div class="flashcard-face flashcard-back">' +
-              '<div style="font-size:26px;font-weight:800;margin-bottom:8px">' + esc(card.ko) + '</div>' +
+              '<div style="font-size:26px;font-weight:700;margin-bottom:8px">' + esc(card.ko) + '</div>' +
               '<div style="font-size:16px;color:var(--reading);font-weight:700">' + tgt(card.text, s.activeCourse) + ' (' + esc(formatReading(card.reading, s.activeCourse)) + ')</div>' +
               (s.settings.showRomaji && card.romaji ? '<div style="font-size:13px;color:var(--text-muted);margin-top:4px">[' + esc(card.romaji) + ']</div>' : '') +
             '</div>' +
@@ -1857,6 +2020,7 @@ window.LingoApp.UI = (function () {
 
     const view = document.getElementById('main-view');
     view.innerHTML = html;
+    wireTrainingHubTabs(view);
 
     const drillBtn = document.getElementById('dict-drill-btn');
     if (drillBtn) {
@@ -2042,12 +2206,12 @@ window.LingoApp.UI = (function () {
     html +=
       '<div class="profile-section-card">' +
         '<h3 style="margin:0 0 12px">학습 환경 설정</h3>' +
-        '<div class="option-row"><span>병음 / 후리가나 표시</span><button class="switch ' + (s.settings.showReading ? 'on' : '') + '" data-pset="showReading"></button></div>' +
-        '<div class="option-row"><span>중국어 병음 성조 기호 숨기기 (알파벳만)</span><button class="switch ' + (s.settings.showPlainPinyin ? 'on' : '') + '" data-pset="showPlainPinyin"></button></div>' +
-        '<div class="option-row"><span>일본어 로마자(Romaji) 표시</span><button class="switch ' + (s.settings.showRomaji ? 'on' : '') + '" data-pset="showRomaji"></button></div>' +
-        '<div class="option-row"><span>효과음 (정답/오답 멜로디)</span><button class="switch ' + (s.settings.soundOn ? 'on' : '') + '" data-pset="soundOn"></button></div>' +
-        '<div class="option-row"><span>다크 모드</span><button class="switch ' + (s.settings.darkMode ? 'on' : '') + '" data-pset="darkMode"></button></div>' +
-        '<div class="option-row"><span>모든 단원 잠금 해제 (자유 탐색)</span><button class="switch ' + (s.settings.unlockAll ? 'on' : '') + '" data-pset="unlockAll"></button></div>' +
+        '<div class="option-row"><span>병음 표시 (성조 포함) / 후리가나 표시</span><button class="switch ' + (s.settings.showReading ? 'on' : '') + '" data-pset="showReading" aria-label="읽기 표시 전환"></button></div>' +
+        '<div class="option-row"><span>병음 성조 기호 빼기 (알파벳만)</span><button class="switch ' + (s.settings.showPlainPinyin ? 'on' : '') + '" data-pset="showPlainPinyin" aria-label="병음 성조 기호 빼기"></button></div>' +
+        '<div class="option-row"><span>로마자 발음 함께 표시 (일본어)</span><button class="switch ' + (s.settings.showRomaji ? 'on' : '') + '" data-pset="showRomaji" aria-label="로마자 발음 표시 전환"></button></div>' +
+        '<div class="option-row"><span>효과음 (정답/오답 멜로디)</span><button class="switch ' + (s.settings.soundOn ? 'on' : '') + '" data-pset="soundOn" aria-label="효과음 전환"></button></div>' +
+        '<div class="option-row"><span>다크 모드</span><button class="switch ' + (s.settings.darkMode ? 'on' : '') + '" data-pset="darkMode" aria-label="다크 모드 전환"></button></div>' +
+        '<div class="option-row"><div><div>모든 레슨 열기</div><small style="color:var(--text-muted);font-weight:500">순차 잠금을 해제해 모든 급수·단원을 자유롭게 엽니다</small></div><button class="switch ' + (s.settings.unlockAll ? 'on' : '') + '" data-pset="unlockAll" aria-label="모든 레슨 열기"></button></div>' +
       '</div>' +
       '<div class="profile-section-card">' +
         '<h3 style="margin:0 0 12px">데이터 백업 및 초기화</h3>' +
@@ -2311,7 +2475,7 @@ window.LingoApp.UI = (function () {
             q.examples.map(function (ex) {
               return '<div class="grammar-example">' +
                 '<div>' +
-                  '<div style="font-weight:800;font-size:17px" lang="' + langAttr(cid) + '">' + esc(ex.target) + '</div>' +
+                  '<div style="font-weight:700;font-size:17px" lang="' + langAttr(cid) + '">' + esc(ex.target) + '</div>' +
                   '<div style="font-size:13px;color:var(--reading);font-weight:700">' + esc(formatReading(ex.reading, cid)) + '</div>' +
                   '<div style="font-size:13px;color:var(--text-muted);margin-top:2px">' + esc(ex.ko) + '</div>' +
                 '</div>' +
@@ -2793,6 +2957,7 @@ window.LingoApp.UI = (function () {
       : (examReadingOverride ? '시험지 읽기 표기: 항상 표시' : '시험지 읽기 표기: 숨김 (실전)');
 
     let html =
+      renderTrainingHubBar() +
       '<div class="exam-hero">' +
         '<div class="exam-hero-top">' +
           '<div>' +
@@ -2865,6 +3030,7 @@ window.LingoApp.UI = (function () {
 
     const view = document.getElementById('main-view');
     view.innerHTML = html;
+    wireTrainingHubTabs(view);
 
     const rToggle = document.getElementById('exam-reading-toggle');
     if (rToggle) {
@@ -3337,11 +3503,13 @@ window.LingoApp.UI = (function () {
 
   function renderMainView() {
     if (Writing) Writing.destroy();
-    const tab = Storage.getState().activeTab;
+    const tab = normalizeTab(Storage.getState().activeTab);
     if (tab === 'learn') renderLearnTab();
-    else if (tab === 'characters') renderCharactersTab();
-    else if (tab === 'compose') renderComposeTab();
-    else if (tab === 'exam') renderExamTab();
+    else if (tab === 'training') {
+      if (trainingSubTab === 'compose') renderComposeTab();
+      else if (trainingSubTab === 'exam') renderExamTab();
+      else renderCharactersTab();
+    }
     else if (tab === 'practice') renderPracticeTab();
     else if (tab === 'dictionary') renderDictionaryTab();
     else renderProfileTab();

@@ -26,14 +26,6 @@ window.LingoApp = window.LingoApp || {};
       });
     }
 
-    const ribbonQuickBtn = document.getElementById('ribbon-quick-btn');
-    if (ribbonQuickBtn) {
-      ribbonQuickBtn.addEventListener('click', function () {
-        const cid = Storage.getState().activeCourse;
-        UI.startLesson(Engine.generateQuickReviewLesson(cid));
-      });
-    }
-
     const headerAuthBtn = document.getElementById('header-auth-btn');
     if (headerAuthBtn) {
       headerAuthBtn.addEventListener('click', function () {
@@ -45,32 +37,24 @@ window.LingoApp = window.LingoApp || {};
       });
     }
 
-    const headerContinueBtn = document.getElementById('header-continue-btn');
-    if (headerContinueBtn) {
-      headerContinueBtn.addEventListener('click', function () {
-        UI.startNextRecommendedLesson();
+    // Top bar quick toggles
+    const toggleReadingBtn = document.getElementById('toggle-reading-btn');
+    if (toggleReadingBtn) {
+      toggleReadingBtn.addEventListener('click', function () {
+        const curr = Storage.getState().settings.showReading;
+        Storage.updateSettings({ showReading: !curr });
+        UI.renderAll();
       });
     }
 
-    // Top bar quick toggles
-    document.getElementById('toggle-reading-btn').addEventListener('click', function () {
-      const curr = Storage.getState().settings.showReading;
-      Storage.updateSettings({ showReading: !curr });
-      UI.renderAll();
-    });
-
-    document.getElementById('toggle-unlock-btn').addEventListener('click', function () {
-      const curr = Storage.getState().settings.unlockAll;
-      Storage.updateSettings({ unlockAll: !curr });
-      UI.renderAll();
-      UI.showToast(!curr ? '모든 단원(HSK 1-3 / N5-N4)이 열렸습니다.' : '순차 학습 모드로 전환했습니다.');
-    });
-
-    document.getElementById('toggle-dark-btn').addEventListener('click', function () {
-      const curr = Storage.getState().settings.darkMode;
-      Storage.updateSettings({ darkMode: !curr });
-      UI.renderAll();
-    });
+    const toggleDarkBtn = document.getElementById('toggle-dark-btn');
+    if (toggleDarkBtn) {
+      toggleDarkBtn.addEventListener('click', function () {
+        const curr = Storage.getState().settings.darkMode;
+        Storage.updateSettings({ darkMode: !curr });
+        UI.renderAll();
+      });
+    }
 
     // Lesson modal controls
     document.getElementById('lesson-close-btn').addEventListener('click', function () {
