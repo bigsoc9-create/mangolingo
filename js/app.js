@@ -75,29 +75,6 @@ window.LingoApp = window.LingoApp || {};
       UI.renderAll();
     });
 
-    const streakPill = document.getElementById('top-streak-pill');
-    if (streakPill) {
-      streakPill.addEventListener('click', function () {
-        UI.openStatModal('streak');
-      });
-    }
-
-    const xpPill = document.getElementById('top-xp-pill');
-    if (xpPill) {
-      xpPill.addEventListener('click', function () {
-        UI.openStatModal('xp');
-      });
-    }
-
-    document.getElementById('top-hearts-pill').addEventListener('click', function () {
-      const s = Storage.getState();
-      if (s.settings.unlimitedHearts) {
-        UI.showToast('무한 하트 모드가 켜져 있습니다.');
-        return;
-      }
-      UI.startLesson(Engine.generateHeartRefillLesson(s.activeCourse));
-    });
-
     // Lesson modal controls
     document.getElementById('lesson-close-btn').addEventListener('click', function () {
       if (!UI.isLessonActive() || window.confirm('진행 중인 레슨을 종료할까요?')) {
@@ -122,22 +99,6 @@ window.LingoApp = window.LingoApp || {};
         document.getElementById('guidebook-modal').classList.add('hidden');
       }
     });
-
-    // Stat detail modal close
-    const statModalCloseBtn = document.getElementById('stat-modal-close-btn');
-    if (statModalCloseBtn) {
-      statModalCloseBtn.addEventListener('click', function () {
-        UI.closeStatModal();
-      });
-    }
-    const statModal = document.getElementById('stat-modal');
-    if (statModal) {
-      statModal.addEventListener('click', function (e) {
-        if (e.target.id === 'stat-modal') {
-          UI.closeStatModal();
-        }
-      });
-    }
 
     // Mock exam modal controls
     const examCloseBtn = document.getElementById('exam-close-btn');

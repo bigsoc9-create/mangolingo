@@ -464,15 +464,7 @@ window.LingoApp.Storage = (function () {
 
   function consumeHeart() {
     const s = getState();
-    if (s.settings.unlimitedHearts) return s.hearts.count;
-    if (s.hearts.count > 0) {
-      s.hearts.count -= 1;
-      if (!s.hearts.lastLossAt) {
-        s.hearts.lastLossAt = Date.now();
-      }
-      save();
-    }
-    return s.hearts.count;
+    return s.hearts.max;
   }
 
   function refillHearts(amount) {

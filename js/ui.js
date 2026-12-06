@@ -16,7 +16,6 @@ window.LingoApp.UI = (function () {
     sun: svgIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'),
     moon: svgIcon('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'),
     speaker: svgIcon('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'),
-    heart: svgIcon('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>'),
     lock: svgIcon('<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
     star: svgIcon('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'),
     book: svgIcon('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
@@ -119,7 +118,8 @@ window.LingoApp.UI = (function () {
 
   function renderHeaderAndNav() {
     const s = Storage.getState();
-    const goal = s.settings.dailyGoal || 50;
+    const course = getCourse();
+    const cStats = Storage.getCourseStats(s.activeCourse);
 
     document.body.classList.toggle('dark', Boolean(s.settings.darkMode));
     const darkBtn = document.getElementById('toggle-dark-btn');
@@ -128,7 +128,7 @@ window.LingoApp.UI = (function () {
     // Top Ribbon
     const ribbonText = document.getElementById('ribbon-goal-text');
     if (ribbonText) {
-      ribbonText.textContent = '연속 학습 ' + s.stats.streak + '일 · 오늘의 목표 ' + s.stats.dailyXp + ' / ' + goal + ' XP';
+      ribbonText.textContent = course.name + ' (' + course.levelBadge + ') · 레슨 ' + cStats.doneLessons + '/' + cStats.totalLessons + ' · 익힌 어휘 ' + cStats.masteredVocab + '/' + cStats.totalVocab;
     }
 
     // Quick toggles
@@ -146,14 +146,6 @@ window.LingoApp.UI = (function () {
       unlockBtn.classList.toggle('active', Boolean(s.settings.unlockAll));
       unlockLbl.textContent = s.settings.unlockAll ? '전체열림' : '순차학습';
     }
-
-    // Stats
-    const streakEl = document.getElementById('top-streak');
-    const xpEl = document.getElementById('top-xp');
-    const heartsEl = document.getElementById('top-hearts');
-    if (streakEl) streakEl.textContent = s.stats.streak;
-    if (xpEl) xpEl.textContent = s.stats.totalXp;
-    if (heartsEl) heartsEl.textContent = s.settings.unlimitedHearts ? '∞' : s.hearts.count;
 
     // Header auth button
     const authBtn = document.getElementById('header-auth-btn');
@@ -186,20 +178,14 @@ window.LingoApp.UI = (function () {
     const s = Storage.getState();
     const course = getCourse();
     const cStats = Storage.getCourseStats(s.activeCourse);
-    const goal = s.settings.dailyGoal || 50;
-    const pct = Math.min(100, Math.round((s.stats.dailyXp / goal) * 100));
+    const lessonPct = cStats.totalLessons ? Math.round((cStats.doneLessons / cStats.totalLessons) * 100) : 0;
     const mistakes = Storage.getMistakeItems(s.activeCourse).length;
 
     panel.innerHTML =
       '<div class="side-card">' +
-        '<div class="side-card-title"><span>오늘의 목표</span><span>' + s.stats.dailyXp + ' / ' + goal + ' XP</span></div>' +
-        '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + pct + '%"></div></div>' +
-        '<p class="side-subtext">' + (pct >= 100 ? '오늘 목표를 달성했습니다.' : '레슨 1~2개만 더 풀면 오늘 목표 달성!') + '</p>' +
-      '</div>' +
-
-      '<div class="side-card">' +
-        '<div class="side-card-title"><span>' + esc(course.name) + ' 진행도</span><span>' + cStats.doneLessons + '/' + cStats.totalLessons + '</span></div>' +
-        '<p class="side-subtext" style="margin-top:0">익힌 단어: <strong>' + cStats.masteredVocab + ' / ' + cStats.totalVocab + '</strong>개</p>' +
+        '<div class="side-card-title"><span>' + esc(course.name) + ' 진행도</span><span>' + cStats.doneLessons + ' / ' + cStats.totalLessons + ' (' + lessonPct + '%)</span></div>' +
+        '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + lessonPct + '%"></div></div>' +
+        '<p class="side-subtext">익힌 어휘: <strong>' + cStats.masteredVocab + ' / ' + cStats.totalVocab + '</strong>개</p>' +
         '<div style="display:flex;gap:8px;margin-top:12px;">' +
           '<button class="btn-blue" id="side-quick-review-btn" style="flex:1">빠른 복습</button>' +
           (mistakes > 0 ? '<button class="btn-secondary" id="side-mistake-btn">오답 ' + mistakes + '</button>' : '') +
@@ -214,7 +200,6 @@ window.LingoApp.UI = (function () {
           ? '<div class="option-row"><span>로마자(Romaji) 표시</span><button class="switch ' + (s.settings.showRomaji ? 'on' : '') + '" data-setting="showRomaji" aria-label="로마자 표시 전환"></button></div>'
           : '') +
         '<div class="option-row"><span>효과음</span><button class="switch ' + (s.settings.soundOn ? 'on' : '') + '" data-setting="soundOn" aria-label="효과음 전환"></button></div>' +
-        '<div class="option-row"><span>무한 하트 (연습 모드)</span><button class="switch ' + (s.settings.unlimitedHearts ? 'on' : '') + '" data-setting="unlimitedHearts" aria-label="무한 하트 전환"></button></div>' +
       '</div>' +
 
       renderSideCloudCard();
@@ -422,7 +407,6 @@ window.LingoApp.UI = (function () {
               '<div class="stair-content">' +
                 '<div class="stair-meta-row">' +
                   '<span class="stair-stage-pill">' + esc(meta.stage || ('STEP 0' + (lIdx + 1))) + '</span>' +
-                  '<span class="stair-xp">+' + meta.xp + ' XP</span>' +
                 '</div>' +
                 '<div class="stair-title">' + esc(meta.title) + '</div>' +
                 '<div class="stair-sub">' + esc(meta.subtitle) + '</div>' +
@@ -871,9 +855,9 @@ window.LingoApp.UI = (function () {
         if (feedbackEl) {
           feedbackEl.className = 'writing-feedback-bar ' + (res.score >= 65 ? 'pass' : 'retry');
           if (res.mode === 'stroke') {
-            feedbackEl.textContent = '획순 완주! ' + res.score + '점 (실수 ' + res.mistakes + '회) · +5 XP 저장됨';
+            feedbackEl.textContent = '획순 완주! ' + res.score + '점 (실수 ' + res.mistakes + '회) · 기록 저장됨';
           } else if (res.score >= 65) {
-            feedbackEl.textContent = '잘 썼습니다! ' + res.score + '점 (최고 ' + (entry ? entry.bestScore : res.score) + '점) · +5 XP 저장됨';
+            feedbackEl.textContent = '잘 썼습니다! ' + res.score + '점 (최고 ' + (entry ? entry.bestScore : res.score) + '점) · 기록 저장됨';
           } else {
             feedbackEl.textContent = res.score + '점 · 가이드 모양과 비교해서 조금 더 닮게 다시 써보세요.';
           }
@@ -1020,7 +1004,7 @@ window.LingoApp.UI = (function () {
 
     view.innerHTML =
       '<h2 style="margin-top:0">' + esc(course.name) + ' 맞춤 복습</h2>' +
-      '<p class="side-subtext" style="margin-bottom:20px">약점을 보완하고, 듣기 감각과 하트를 빠르게 채워 보세요.</p>' +
+      '<p class="side-subtext" style="margin-bottom:20px">약점을 집중 보완하고, 듣기 감각과 필수 어휘를 빠르게 다져 보세요.</p>' +
       '<div class="practice-grid">' +
         '<div class="practice-card">' +
           '<div class="practice-icon">' + ICONS.refresh + '</div>' +
@@ -1041,10 +1025,10 @@ window.LingoApp.UI = (function () {
           '<button class="btn-primary" id="prac-listen-btn">듣기 훈련 시작</button>' +
         '</div>' +
         '<div class="practice-card">' +
-          '<div class="practice-icon">' + ICONS.heart + '</div>' +
-          '<h3>하트 회복 연습</h3>' +
-          '<p>가벼운 복습 5문제를 완료하면 하트가 즉시 2개 회복됩니다. (현재 남은 하트: ' + (s.settings.unlimitedHearts ? '∞' : s.hearts.count) + ')</p>' +
-          '<button class="btn-secondary" id="prac-heart-btn">하트 회복하러 가기</button>' +
+          '<div class="practice-icon">' + ICONS.book + '</div>' +
+          '<h3>급수 어휘 집중 퀴즈</h3>' +
+          '<p>' + (s.activeCourse === 'zh' ? 'HSK 1~3급 공식 600단어 중 미숙달·오답 어휘를 우선 출제합니다.' : 'JLPT N5~N4 핵심 어휘 중 미숙달·오답 어휘를 우선 출제합니다.') + '</p>' +
+          '<button class="btn-secondary" id="prac-vocab-btn">어휘 퀴즈 시작</button>' +
         '</div>' +
       '</div>';
 
@@ -1058,8 +1042,8 @@ window.LingoApp.UI = (function () {
     document.getElementById('prac-listen-btn').addEventListener('click', function () {
       startLesson(Engine.generateListeningDrill(s.activeCourse));
     });
-    document.getElementById('prac-heart-btn').addEventListener('click', function () {
-      startLesson(Engine.generateHeartRefillLesson(s.activeCourse));
+    document.getElementById('prac-vocab-btn').addEventListener('click', function () {
+      startLesson(Engine.generateVocabDrill(s.activeCourse, 'all'));
     });
   }
 
@@ -1445,14 +1429,23 @@ window.LingoApp.UI = (function () {
     }
     cloudCardHtml += '</div>';
 
+    const examHistory = Storage.getExamHistory ? Storage.getExamHistory() : (s.examHistory || {});
+    const totalExamAttempts = Object.keys(examHistory).reduce(function (sum, eid) {
+      return sum + ((examHistory[eid] && examHistory[eid].attempts) || 0);
+    }, 0);
+    const zhWritten = Storage.getWrittenChars ? Storage.getWrittenChars('zh') : {};
+    const jaWritten = Storage.getWrittenChars ? Storage.getWrittenChars('ja') : {};
+    const writtenPassed = Object.keys(zhWritten).filter(function (ch) { return (zhWritten[ch] && zhWritten[ch].bestScore) >= 65; }).length +
+      Object.keys(jaWritten).filter(function (ch) { return (jaWritten[ch] && jaWritten[ch].bestScore) >= 65; }).length;
+
     let html =
       '<h2 style="margin-top:0">학습 프로필 및 설정</h2>' +
       cloudCardHtml +
       '<div class="profile-stats-grid">' +
-        '<div class="profile-stat"><span>연속 학습일</span><strong style="color:var(--persimmon)">' + s.stats.streak + '일</strong></div>' +
-        '<div class="profile-stat"><span>총 누적 XP</span><strong style="color:var(--indigo)">' + s.stats.totalXp + '</strong></div>' +
         '<div class="profile-stat"><span>완료한 레슨</span><strong style="color:var(--correct)">' + s.stats.lessonsCompleted + '회</strong></div>' +
-        '<div class="profile-stat"><span>익힌 어휘</span><strong>' + (zhStats.masteredVocab + jaStats.masteredVocab) + '개</strong></div>' +
+        '<div class="profile-stat"><span>익힌 어휘</span><strong style="color:var(--indigo)">' + (zhStats.masteredVocab + jaStats.masteredVocab) + '개</strong></div>' +
+        '<div class="profile-stat"><span>모의시험 응시</span><strong style="color:var(--accent)">' + totalExamAttempts + '회</strong></div>' +
+        '<div class="profile-stat"><span>쓰기 완료 문자</span><strong>' + writtenPassed + '자</strong></div>' +
       '</div>';
 
     [{ name: '중국어 (HSK 1-3)', stats: zhStats }, { name: '일본어 (JLPT N5-N4)', stats: jaStats }].forEach(function (entry) {
@@ -1478,15 +1471,7 @@ window.LingoApp.UI = (function () {
         '<div class="option-row"><span>일본어 로마자(Romaji) 표시</span><button class="switch ' + (s.settings.showRomaji ? 'on' : '') + '" data-pset="showRomaji"></button></div>' +
         '<div class="option-row"><span>효과음 (정답/오답 멜로디)</span><button class="switch ' + (s.settings.soundOn ? 'on' : '') + '" data-pset="soundOn"></button></div>' +
         '<div class="option-row"><span>다크 모드</span><button class="switch ' + (s.settings.darkMode ? 'on' : '') + '" data-pset="darkMode"></button></div>' +
-        '<div class="option-row"><span>무한 하트 (하트 소모 안 함)</span><button class="switch ' + (s.settings.unlimitedHearts ? 'on' : '') + '" data-pset="unlimitedHearts"></button></div>' +
         '<div class="option-row"><span>모든 단원 잠금 해제 (자유 탐색)</span><button class="switch ' + (s.settings.unlockAll ? 'on' : '') + '" data-pset="unlockAll"></button></div>' +
-        '<div class="option-row"><span>일일 XP 목표</span>' +
-          '<div style="display:flex;gap:6px">' +
-            [30, 50, 100].map(function (g) {
-              return '<button class="filter-pill ' + (s.settings.dailyGoal === g ? 'active' : '') + '" data-goal="' + g + '">' + g + ' XP</button>';
-            }).join('') +
-          '</div>' +
-        '</div>' +
       '</div>' +
       '<div class="profile-section-card">' +
         '<h3 style="margin:0 0 12px">데이터 백업 및 초기화</h3>' +
@@ -1535,13 +1520,6 @@ window.LingoApp.UI = (function () {
       });
     });
 
-    view.querySelectorAll('[data-goal]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        Storage.updateSettings({ dailyGoal: Number(btn.dataset.goal) });
-        renderAll();
-      });
-    });
-
     document.getElementById('export-json-btn').addEventListener('click', function () {
       const blob = new Blob([Storage.exportJSON()], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1570,7 +1548,7 @@ window.LingoApp.UI = (function () {
     });
 
     document.getElementById('reset-data-btn').addEventListener('click', function () {
-      if (window.confirm('정말 모든 학습 진도와 XP를 초기화할까요?')) {
+      if (window.confirm('정말 모든 학습 기록과 진도를 초기화할까요?')) {
         Storage.resetAll();
         renderAll();
         showToast('학습 기록이 초기화되었습니다.');
@@ -1580,14 +1558,6 @@ window.LingoApp.UI = (function () {
 
   // ==================== LESSON RUNNER ====================
   function startLesson(lesson) {
-    const s = Storage.getState();
-    if (lesson.mode !== 'heart_refill' && !s.settings.unlimitedHearts && s.hearts.count <= 0) {
-      if (window.confirm('남은 하트가 없습니다! 하트 회복 연습을 바로 시작할까요?')) {
-        startLesson(Engine.generateHeartRefillLesson(s.activeCourse));
-      }
-      return;
-    }
-
     runner = {
       lesson: lesson,
       course: window.LingoApp.COURSES[lesson.courseId],
@@ -1664,7 +1634,6 @@ window.LingoApp.UI = (function () {
       comboEl.classList.add('hidden');
     }
 
-    document.getElementById('lesson-hearts-display').innerHTML = ICONS.heart + ' <span>' + (s.settings.unlimitedHearts ? '∞' : s.hearts.count) + '</span>';
     document.getElementById('lesson-banner').classList.toggle('hidden', !runner.inRetryPhase || runner.finished);
 
     const body = document.getElementById('lesson-body');
@@ -2107,12 +2076,6 @@ window.LingoApp.UI = (function () {
       if (q.type !== 'match_pairs') {
         runner.retryQueue.push(q);
       }
-      if (runner.lesson.mode !== 'heart_refill') {
-        const leftHearts = Storage.consumeHeart();
-        if (!Storage.getState().settings.unlimitedHearts && leftHearts <= 0) {
-          showToast('하트가 모두 소진되었어요! 복습으로 하트를 채울 수 있습니다.');
-        }
-      }
     }
 
     renderLessonStep();
@@ -2154,22 +2117,21 @@ window.LingoApp.UI = (function () {
   function finishLesson() {
     runner.finished = true;
     const accuracy = Math.round((runner.firstTryCorrect / Math.max(1, runner.gradedTotal)) * 100);
-    const bonusXp = runner.maxCombo >= 4 ? 5 : 0;
-    const earnedXp = runner.lesson.xpReward + bonusXp;
 
     Storage.recordLessonResult(
       runner.lesson.courseId,
       runner.lesson.id,
-      earnedXp,
+      0,
       accuracy,
       runner.lesson.isChallenge
     );
 
-    if (runner.lesson.mode === 'heart_refill') {
-      Storage.refillHearts(2);
-    }
-
-    runner.summary = { xp: earnedXp, accuracy: accuracy, maxCombo: runner.maxCombo };
+    runner.summary = {
+      accuracy: accuracy,
+      firstTryCorrect: runner.firstTryCorrect,
+      gradedTotal: runner.gradedTotal,
+      maxCombo: runner.maxCombo
+    };
     if (runner.lesson.isChallenge && accuracy >= 80) Audio.playLevelUp();
     else Audio.playComplete();
 
@@ -2180,16 +2142,15 @@ window.LingoApp.UI = (function () {
 
   function renderLessonSummary(body) {
     const sum = runner.summary;
-    const isHeartMode = runner.lesson.mode === 'heart_refill';
     body.innerHTML =
       '<div class="summary-box">' +
         '<div class="summary-trophy">' + (runner.lesson.isChallenge ? ICONS.award : ICONS.check) + '</div>' +
-        '<h1 style="margin:0 0 6px">' + (isHeartMode ? '하트 +2 회복 완료' : '레슨 완료') + '</h1>' +
+        '<h1 style="margin:0 0 6px">레슨 완료</h1>' +
         '<p class="side-subtext">' + esc(runner.lesson.title) + '</p>' +
         '<div class="summary-stats">' +
-          '<div class="summary-stat-card"><strong>+' + sum.xp + '</strong><span>획득 XP</span></div>' +
           '<div class="summary-stat-card"><strong style="color:var(--correct)">' + sum.accuracy + '%</strong><span>정확도</span></div>' +
-          '<div class="summary-stat-card"><strong style="color:var(--persimmon)">' + sum.maxCombo + '</strong><span>최고 콤보</span></div>' +
+          '<div class="summary-stat-card"><strong>' + sum.firstTryCorrect + ' / ' + sum.gradedTotal + '</strong><span>첫 시도 정답</span></div>' +
+          '<div class="summary-stat-card"><strong style="color:var(--persimmon)">' + sum.maxCombo + '</strong><span>최고 연속 정답</span></div>' +
         '</div>' +
         '<button class="btn-primary" id="summary-done-btn" style="min-width:220px">계속하기</button>' +
       '</div>';
@@ -2638,7 +2599,7 @@ window.LingoApp.UI = (function () {
         '<div class="summary-stats" style="margin:16px 0">' +
           '<div class="summary-stat-card"><strong>' + r.correctCount + ' / ' + r.totalCount + '</strong><span>정답 문항</span></div>' +
           '<div class="summary-stat-card"><strong>' + formatMmSs(r.elapsedSeconds) + '</strong><span>소요 시간</span></div>' +
-          '<div class="summary-stat-card"><strong style="color:var(--mint)">+' + r.xpEarned + ' XP</strong><span>획득 경험치</span></div>' +
+          '<div class="summary-stat-card"><strong style="color:' + (r.passed ? 'var(--correct)' : 'var(--wrong)') + '">' + (r.passed ? '합격' : '불합격') + '</strong><span>판정 결과</span></div>' +
         '</div>' +
         '<div class="exam-breakdown-list">';
 
@@ -2779,183 +2740,6 @@ window.LingoApp.UI = (function () {
     return Boolean(examRunner && !examRunner.finished);
   }
 
-  // ==================== STAT DETAIL MODAL (STREAK / XP) ====================
-  function getRecentDays(count) {
-    const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-    const out = [];
-    const now = new Date();
-    for (let i = count - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      out.push({
-        key: y + '-' + m + '-' + day,
-        weekday: weekdays[d.getDay()],
-        dayNum: d.getDate(),
-        isToday: i === 0
-      });
-    }
-    return out;
-  }
-
-  function closeStatModal() {
-    const modal = document.getElementById('stat-modal');
-    if (modal) modal.classList.add('hidden');
-  }
-
-  function openStatModal(kind) {
-    const modal = document.getElementById('stat-modal');
-    const badgeEl = document.getElementById('stat-modal-badge');
-    const titleEl = document.getElementById('stat-modal-title');
-    const bodyEl = document.getElementById('stat-modal-body');
-    if (!modal || !badgeEl || !titleEl || !bodyEl) return;
-
-    const s = Storage.getState();
-    const zhStats = Storage.getCourseStats('zh');
-    const jaStats = Storage.getCourseStats('ja');
-    const history = (s.stats && s.stats.history) || {};
-    const days = getRecentDays(7);
-    const todayKey = days[days.length - 1].key;
-    const goal = s.settings.dailyGoal || 50;
-
-    if (kind === 'streak') {
-      const studiedToday = (history[todayKey] || 0) > 0 || s.stats.lastStudyDate === todayKey;
-      badgeEl.textContent = '연속 학습 · STREAK';
-      titleEl.textContent = s.stats.streak > 0 ? s.stats.streak + '일 연속 학습 중' : '연속 학습 시작 전';
-
-      let html =
-        '<div class="stat-modal-intro">' +
-          '<p>상단 주황 불꽃은 하루도 빠지지 않고 연속으로 학습한 일수(스트릭)입니다. 매일 레슨, 모의시험, 또는 쓰기 연습을 1회 이상 완료하면 1일씩 늘어납니다.</p>' +
-        '</div>' +
-        '<div class="stat-status-banner ' + (studiedToday ? 'done' : 'pending') + '">' +
-          (studiedToday
-            ? '오늘 학습을 완료했습니다. 내일 이어서 학습하면 ' + (s.stats.streak + 1) + '일 연속이 됩니다.'
-            : '오늘 아직 학습 기록이 없습니다. 레슨 1개만 완료하면 연속 학습 기록이 이어집니다.') +
-        '</div>' +
-        '<div class="stat-section-label">최근 7일 학습 현황</div>' +
-        '<div class="stat-week-grid">';
-
-      days.forEach(function (d) {
-        const xp = history[d.key] || 0;
-        const active = xp > 0;
-        html +=
-          '<div class="stat-day-col">' +
-            '<span class="stat-day-week' + (d.isToday ? ' today' : '') + '">' + (d.isToday ? '오늘' : d.weekday) + '</span>' +
-            '<span class="stat-day-dot' + (active ? ' active' : '') + (d.isToday ? ' today' : '') + '">' +
-              (active ? ICONS.check : String(d.dayNum)) +
-            '</span>' +
-            '<span class="stat-day-xp">' + (active ? xp + ' XP' : '-') + '</span>' +
-          '</div>';
-      });
-
-      html +=
-        '</div>' +
-        '<div class="stat-modal-actions">' +
-          '<button type="button" class="btn-primary" id="stat-modal-continue-btn">학습 이어가기</button>' +
-          '<button type="button" class="btn-secondary" id="stat-modal-profile-btn">프로필 전체 보기</button>' +
-        '</div>';
-
-      bodyEl.innerHTML = html;
-    } else {
-      const dailyXp = s.stats.dailyXp || 0;
-      const goalPct = Math.min(100, Math.round((dailyXp / goal) * 100));
-      const dayXps = days.map(function (d) { return history[d.key] || 0; });
-      const maxXp = Math.max.apply(null, [goal, 10].concat(dayXps));
-      const examHistory = Storage.getExamHistory ? Storage.getExamHistory() : (s.examHistory || {});
-      const totalExamAttempts = Object.keys(examHistory).reduce(function (sum, eid) {
-        return sum + ((examHistory[eid] && examHistory[eid].attempts) || 0);
-      }, 0);
-
-      badgeEl.textContent = '경험치 · XP';
-      titleEl.textContent = '총 ' + s.stats.totalXp + ' XP';
-
-      let html =
-        '<div class="stat-modal-intro">' +
-          '<p>상단 초록 번개는 지금까지 쌓은 누적 경험치(XP)입니다. 레슨 완료, 모의시험 응시, 한자·가나 쓰기 채점(65점 이상)을 통해 자동으로 적립됩니다.</p>' +
-        '</div>' +
-        '<div class="stat-goal-box">' +
-          '<div class="stat-goal-top">' +
-            '<strong>오늘의 목표: ' + dailyXp + ' / ' + goal + ' XP</strong>' +
-            '<span>' + goalPct + '%</span>' +
-          '</div>' +
-          '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + goalPct + '%"></div></div>' +
-          '<div class="stat-goal-pills">' +
-            '<span class="stat-goal-label">일일 목표 설정</span>' +
-            '<div class="stat-goal-btn-group">' +
-              [30, 50, 100].map(function (g) {
-                return '<button type="button" class="filter-pill ' + (goal === g ? 'active' : '') + '" data-stat-goal="' + g + '">' + g + ' XP</button>';
-              }).join('') +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="stat-section-label">최근 7일 XP 추이</div>' +
-        '<div class="stat-xp-bars">';
-
-      days.forEach(function (d, idx) {
-        const xp = dayXps[idx];
-        const barPct = xp > 0 ? Math.max(8, Math.round((xp / maxXp) * 100)) : 0;
-        html +=
-          '<div class="stat-xp-bar-col">' +
-            '<span class="stat-xp-bar-val">' + (xp > 0 ? xp : '') + '</span>' +
-            '<div class="stat-xp-bar-track">' +
-              '<div class="stat-xp-bar-fill' + (d.isToday ? ' today' : '') + '" style="height:' + barPct + '%"></div>' +
-            '</div>' +
-            '<span class="stat-xp-bar-day' + (d.isToday ? ' today' : '') + '">' + (d.isToday ? '오늘' : d.weekday) + '</span>' +
-          '</div>';
-      });
-
-      html +=
-        '</div>' +
-        '<div class="stat-mini-grid">' +
-          '<div class="stat-mini-card"><span>완료 레슨</span><strong>' + s.stats.lessonsCompleted + '회</strong></div>' +
-          '<div class="stat-mini-card"><span>익힌 어휘</span><strong>' + (zhStats.masteredVocab + jaStats.masteredVocab) + '개</strong></div>' +
-          '<div class="stat-mini-card"><span>모의시험 응시</span><strong>' + totalExamAttempts + '회</strong></div>' +
-        '</div>' +
-        '<div class="stat-modal-actions">' +
-          '<button type="button" class="btn-blue" id="stat-modal-review-btn">5분 빠른 복습 (+XP)</button>' +
-          '<button type="button" class="btn-secondary" id="stat-modal-profile-btn">프로필 전체 보기</button>' +
-        '</div>';
-
-      bodyEl.innerHTML = html;
-    }
-
-    const contBtn = document.getElementById('stat-modal-continue-btn');
-    if (contBtn) {
-      contBtn.addEventListener('click', function () {
-        closeStatModal();
-        startNextRecommendedLesson();
-      });
-    }
-    const revBtn = document.getElementById('stat-modal-review-btn');
-    if (revBtn) {
-      revBtn.addEventListener('click', function () {
-        closeStatModal();
-        startLesson(Engine.generateQuickReviewLesson(Storage.getState().activeCourse));
-      });
-    }
-    const profBtn = document.getElementById('stat-modal-profile-btn');
-    if (profBtn) {
-      profBtn.addEventListener('click', function () {
-        closeStatModal();
-        Storage.setActiveTab('profile');
-        renderAll();
-      });
-    }
-    bodyEl.querySelectorAll('[data-stat-goal]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const g = Number(btn.dataset.statGoal);
-        Storage.updateSettings({ dailyGoal: g });
-        renderHeaderAndNav();
-        renderRightPanel();
-        openStatModal('xp');
-        showToast('일일 목표를 ' + g + ' XP로 변경했습니다.');
-      });
-    });
-
-    modal.classList.remove('hidden');
-  }
-
   function renderMainView() {
     if (Writing) Writing.destroy();
     const tab = Storage.getState().activeTab;
@@ -2979,11 +2763,6 @@ window.LingoApp.UI = (function () {
 
   function handleKeydown(e) {
     if (e.key === 'Escape') {
-      const stModal = document.getElementById('stat-modal');
-      if (stModal && !stModal.classList.contains('hidden')) {
-        closeStatModal();
-        return;
-      }
       const gbModal = document.getElementById('guidebook-modal');
       if (gbModal && !gbModal.classList.contains('hidden')) {
         gbModal.classList.add('hidden');
@@ -3106,8 +2885,6 @@ window.LingoApp.UI = (function () {
     handleKeydown: handleKeydown,
     showToast: showToast,
     triggerGoogleSignIn: triggerGoogleSignIn,
-    openStatModal: openStatModal,
-    closeStatModal: closeStatModal,
     setCharSubTab: function (t) { charSubTab = t; }
   };
 })();
