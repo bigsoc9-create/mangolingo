@@ -10,7 +10,7 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       .replace(/ǖ|ǘ|ǚ|ǜ/g, 'u')
       .replace(/v/g, 'u')
       .toLowerCase()
-      .replace(/[\/]/g, ' ')
+      .replace(/[’‘'\/]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -76,7 +76,6 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       ['了', 'le', '~했다 (완료·변화)', '조사'],
       ['冷', 'lěng', '춥다, 차갑다', '형용사'],
       ['里', 'lǐ', '안, 속', '명사'],
-      ['零', 'líng', '0 (영)', '수사'],
       ['六', 'liù', '6 (여섯)', '수사'],
       ['妈妈', 'māma', '엄마', '명사'],
       ['吗', 'ma', '~입니까? (의문 조사)', '조사'],
@@ -106,7 +105,6 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       ['热', 'rè', '덥다, 뜨겁다', '형용사'],
       ['人', 'rén', '사람', '명사'],
       ['认识', 'rènshi', '알다, 알게 되다', '동사'],
-      ['日', 'rì', '일 (날짜), 해', '명사'],
       ['三', 'sān', '3 (셋)', '수사'],
       ['商店', 'shāngdiàn', '상점, 가게', '명사'],
       ['上', 'shàng', '위, 오르다, 수업하다', '명사'],
@@ -151,6 +149,7 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       ['学习', 'xuéxí', '공부하다, 학습하다', '동사'],
       ['学校', 'xuéxiào', '학교', '명사'],
       ['一', 'yī', '1 (하나)', '수사'],
+      ['一点儿', 'yìdiǎnr', '조금, 약간', '수량사'],
       ['衣服', 'yīfu', '옷, 의복', '명사'],
       ['医生', 'yīshēng', '의사', '명사'],
       ['医院', 'yīyuàn', '병원', '명사'],
@@ -168,10 +167,11 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       ['桌子', 'zhuōzi', '책상, 식탁', '명사'],
       ['字', 'zì', '글자, 한자', '명사'],
       ['昨天', 'zuótiān', '어제', '명사'],
+      ['坐', 'zuò', '앉다, (교통수단을) 타다', '동사'],
       ['做', 'zuò', '하다, 만들다', '동사']
     ],
 
-    // ==================== HSK 2 (150 words, distinct from HSK 1) ====================
+    // ==================== HSK 2 (152 words, distinct from HSK 1) ====================
     s2: [
       ['吧', 'ba', '~하자, ~이지요? (제안·추측)', '조사'],
       ['白', 'bái', '하얗다, 희다', '형용사'],
@@ -235,6 +235,7 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       ['累', 'lèi', '피곤하다, 힘들다', '형용사'],
       ['离', 'lí', '~에서 (거리 기점)', '전치사'],
       ['两', 'liǎng', '2, 두 개 (양사 앞)', '수사'],
+      ['零', 'líng', '0 (영)', '수사'],
       ['路', 'lù', '길, 도로', '명사'],
       ['旅游', 'lǚyóu', '여행하다', '동사'],
       ['卖', 'mài', '팔다, 판매하다', '동사'],
@@ -259,6 +260,7 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       ['晴', 'qíng', '맑다 (날씨)', '형용사'],
       ['去年', 'qùnián', '작년', '명사'],
       ['让', 'ràng', '~하게 하다, 양보하다', '동사'],
+      ['日', 'rì', '일 (날짜), 해', '명사'],
       ['日历', 'rìlì', '달력', '명사'],
       ['上班', 'shàngbān', '출근하다', '동사'],
       ['身体', 'shēntǐ', '몸, 신체, 건강', '명사'],
@@ -414,7 +416,7 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       ['刮风', 'guā fēng', '바람이 불다', '동사'],
       ['关', 'guān', '닫다, 끄다', '동사'],
       ['关系', 'guānxì', '관계', '명사'],
-      ['关心', 'guānxīn', '관심을 가지다, 걱정하다', '동사'],
+      ['关心', 'guānxīn', '관심을 갖다, 마음 쓰다', '동사'],
       ['关于', 'guānyú', '~에 관하여', '전치사'],
       ['国家', 'guójiā', '국가, 나라', '명사'],
       ['果汁', 'guǒzhī', '과일 주스', '명사'],
@@ -457,7 +459,7 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       ['结束', 'jiéshù', '끝나다, 마치다', '동사'],
       ['解决', 'jiějué', '해결하다', '동사'],
       ['借', 'jiè', '빌리다, 빌려주다', '동사'],
-      ['经常', 'jīngcháng', '자주, 항상', '부사'],
+      ['经常', 'jīngcháng', '자주, 흔히', '부사'],
       ['经过', 'jīngguò', '지나가다, 거치다, 과정', '동사'],
       ['经理', 'jīnglǐ', '부장, 매니저, 사장', '명사'],
       ['久', 'jiǔ', '오래되다, 길다(시간)', '형용사'],
@@ -608,10 +610,10 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       ['越', 'yuè', '~할수록 더욱 (越...越...)', '부사'],
       ['站', 'zhàn', '서다, 정류장', '동사'],
       ['张', 'zhāng', '장 (종이·표 양사)', '양사'],
-      ['照顾', 'zhàogu', '돌보다, 보살피다', '동사'],
+      ['照顾', 'zhàogù', '돌보다, 보살피다', '동사'],
       ['照片', 'zhàopiàn', '사진', '명사'],
       ['照相机', 'zhàoxiàngjī', '카메라, 사진기', '명사'],
-      ['只', 'zhǐ', '단지, 다만', '부사'],
+      ['只', 'zhǐ', '단지, 다만 (양사 zhī: 마리)', '부사/양사'],
       ['中间', 'zhōngjiān', '중간, 가운데', '명사'],
       ['中文', 'Zhōngwén', '중국어 (문어·문자)', '명사'],
       ['终于', 'zhōngyú', '마침내, 드디어', '부사'],
@@ -708,10 +710,13 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
 
         const unitId = spec.ids[i];
         const unitTitle = spec.prefix + ' ' + (ROMAN[i] || String(i + 1));
+        const vocabNum = Number(unitId.replace(/^zh-v/, '')) || (i + 1);
         rebuiltUnits.push({
           id: unitId,
           sectionId: spec.sectionId,
-          number: 0,
+          number: vocabNum,
+          badgeLabel: 'VOCAB ' + String(vocabNum).padStart(2, '0'),
+          shortLabel: '어휘 ' + vocabNum,
           isVocabUnit: true,
           title: unitTitle,
           subtitle: 'HSK ' + spec.levelNum + ' 공식 어휘 ' + chunk.length + '개 · 5단계 집중 마스터',
@@ -739,16 +744,17 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
       }
     });
 
-    const unitNumById = {};
-    rebuiltUnits.forEach(function (u, idx) {
-      u.number = idx + 1;
-      unitNumById[u.id] = u.number;
+    const unitById = {};
+    rebuiltUnits.forEach(function (u) {
+      unitById[u.id] = u;
     });
     zhCourse.units = rebuiltUnits;
 
     pack.forEach(function (v) {
-      if (v.unitId && unitNumById[v.unitId]) {
-        v.unitNum = unitNumById[v.unitId];
+      const targetUnit = v.unitId && unitById[v.unitId];
+      if (targetUnit) {
+        v.unitNum = targetUnit.number;
+        v.isVocabUnit = Boolean(targetUnit.isVocabUnit);
       }
     });
   }

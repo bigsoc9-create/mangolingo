@@ -214,6 +214,7 @@ window.LingoApp.COURSES.zh = {
     '这': 'zhè',
     '还是': 'háishi',
     '我们': 'wǒmen',
+    '学了': 'xué le',
     '人': 'rén',
     '几': 'jǐ',
     '九': 'jiǔ',
@@ -439,23 +440,23 @@ window.LingoApp.COURSES.zh = {
         },
         {
           id: 'zh-u1-s4',
-          target: '谢谢你，不客气。',
-          reading: 'Xièxie nǐ, bú kèqi.',
-          romaji: 'xiexie ni bu keqi',
-          tokens: ['谢谢', '你', '不客气'],
-          ko: '고맙습니다, 천만에요.',
-          koTokens: ['고맙습니다', '천만에요'],
+          target: '老师，谢谢你。',
+          reading: 'Lǎoshī, xièxie nǐ.',
+          romaji: 'laoshi xiexie ni',
+          tokens: ['老师', '谢谢', '你'],
+          ko: '선생님, 감사합니다.',
+          koTokens: ['선생님', '감사합니다'],
           blank: {
-            before: '谢谢你，',
-            after: '。',
-            answer: '不客气',
-            answerReading: 'bú kèqi',
+            before: '老师，',
+            after: '你。',
+            answer: '谢谢',
+            answerReading: 'xièxie',
             distractors: [
               { text: '对不起', reading: 'duìbuqǐ' },
               { text: '再见', reading: 'zàijiàn' },
               { text: '你好', reading: 'nǐ hǎo' }
             ],
-            hint: '감사 인사에 대한 응답 (천만에요)'
+            hint: '고마움을 표현하는 인사'
           },
           grammarTag: '기본 인사'
         },
@@ -483,15 +484,15 @@ window.LingoApp.COURSES.zh = {
         },
         {
           id: 'zh-u1-s6',
-          target: '对不起，老师再见。',
-          reading: 'Duìbuqǐ, lǎoshī zàijiàn.',
-          romaji: 'duibuqi laoshi zaijian',
-          tokens: ['对不起', '老师', '再见'],
-          ko: '죄송합니다, 선생님 안녕히 가세요.',
-          koTokens: ['죄송합니다', '선생님', '안녕히 가세요'],
+          target: '对不起，我不是老师。',
+          reading: 'Duìbuqǐ, wǒ bú shì lǎoshī.',
+          romaji: 'duibuqi wo bu shi laoshi',
+          tokens: ['对不起', '我', '不是', '老师'],
+          ko: '죄송합니다, 저는 선생님이 아닙니다.',
+          koTokens: ['죄송합니다', '저는', '선생님이', '아닙니다'],
           blank: {
             before: '',
-            after: '，老师再见。',
+            after: '，我不是老师。',
             answer: '对不起',
             answerReading: 'duìbuqǐ',
             distractors: [
@@ -966,15 +967,15 @@ window.LingoApp.COURSES.zh = {
         },
         {
           id: 'zh-u3-s7',
-          target: '我们学习汉语二十分钟。',
-          reading: 'Wǒmen xuéxí Hànyǔ èrshí fēnzhōng.',
-          romaji: 'women xuexi hanyu ershi fenzhong',
-          tokens: ['我们', '学习', '汉语', '二十', '分钟'],
-          ko: '우리는 20분 동안 중국어를 공부합니다.',
-          koTokens: ['우리는', '20분 동안', '중국어를', '공부합니다'],
+          target: '我们学了二十分钟汉语。',
+          reading: 'Wǒmen xué le èrshí fēnzhōng Hànyǔ.',
+          romaji: 'women xue le ershi fenzhong hanyu',
+          tokens: ['我们', '学了', '二十', '分钟', '汉语'],
+          ko: '우리는 20분 동안 중국어를 공부했습니다.',
+          koTokens: ['우리는', '20분 동안', '중국어를', '공부했습니다'],
           blank: {
-            before: '我们学习汉语二十',
-            after: '。',
+            before: '我们学了二十',
+            after: '汉语。',
             answer: '分钟',
             answerReading: 'fēnzhōng',
             distractors: [
@@ -2188,7 +2189,7 @@ window.LingoApp.COURSES.zh = {
         ]
       },
       vocab: [
-        { id: 'zh-u9-v1', text: '关心', reading: 'guānxīn', romaji: 'guanxin', ko: '관심을 가지다 / 걱정하다', pos: '동사' },
+        { id: 'zh-u9-v1', text: '关心', reading: 'guānxīn', romaji: 'guanxin', ko: '관심을 갖다 / 마음 쓰다', pos: '동사' },
         { id: 'zh-u9-v2', text: '担心', reading: 'dānxīn', romaji: 'danxin', ko: '걱정하다', pos: '동사' },
         { id: 'zh-u9-v3', text: '影响', reading: 'yǐngxiǎng', romaji: 'yingxiang', ko: '영향 / 영향을 주다', pos: '명사/동사' },
         { id: 'zh-u9-v4', text: '习惯', reading: 'xíguàn', romaji: 'xiguan', ko: '습관 / 익숙해지다', pos: '명사/동사' },

@@ -172,12 +172,22 @@ window.LingoApp.Engine = (function () {
     };
   }
 
+  function extractMeaningTokens(ko) {
+    return String(ko || '')
+      .replace(/\([^)]*\)/g, '')
+      .split(/[,/·]/)
+      .map(function (s) { return s.replace(/\s+/g, ' ').trim(); })
+      .filter(Boolean);
+  }
+
   function pickDistinctVocab(poolVocab, count, excludeItem) {
     const seenText = {};
     const seenKo = {};
+    const usedMeanings = {};
     if (excludeItem) {
       seenText[excludeItem.text] = true;
       seenKo[excludeItem.ko] = true;
+      extractMeaningTokens(excludeItem.ko).forEach(function (tok) { usedMeanings[tok] = true; });
     }
     const chosen = [];
     const candidates = shuffle(poolVocab);
@@ -185,9 +195,22 @@ window.LingoApp.Engine = (function () {
       const v = candidates[i];
       if (!v || seenText[v.text] || seenKo[v.ko]) continue;
       if (excludeItem && v.id === excludeItem.id) continue;
+      const mTokens = extractMeaningTokens(v.ko);
+      if (mTokens.some(function (tok) { return usedMeanings[tok]; })) continue;
       seenText[v.text] = true;
       seenKo[v.ko] = true;
+      mTokens.forEach(function (tok) { usedMeanings[tok] = true; });
       chosen.push(v);
+    }
+    if (chosen.length < count) {
+      for (let i = 0; i < candidates.length && chosen.length < count; i++) {
+        const v = candidates[i];
+        if (!v || seenText[v.text] || seenKo[v.ko]) continue;
+        if (excludeItem && v.id === excludeItem.id) continue;
+        seenText[v.text] = true;
+        seenKo[v.ko] = true;
+        chosen.push(v);
+      }
     }
     return chosen;
   }
@@ -435,7 +458,7 @@ window.LingoApp.Engine = (function () {
     return String(str || '')
       .trim()
       .toLowerCase()
-      .replace(/[?!.,。？！、・~\-'"`]/g, '')
+      .replace(/[?!.,。？！、・~\-'"`’‘“”]/g, '')
       .replace(/\s+/g, ' ');
   }
 
@@ -572,7 +595,7 @@ window.LingoApp.Engine = (function () {
       unitId: unit.id,
       unitTitle: unit.title,
       lessonIndex: lessonIndex,
-      title: unit.number + '단원 · ' + meta.title,
+      title: (unit.shortLabel || ('어휘 ' + unit.number)) + ' · ' + meta.title,
       subtitle: meta.subtitle,
       xpReward: meta.xp,
       isChallenge: meta.isChallenge,
@@ -672,7 +695,7 @@ window.LingoApp.Engine = (function () {
       unitId: unitId,
       unitTitle: unit.title,
       lessonIndex: lessonIndex,
-      title: unit.number + '단원 · ' + meta.title,
+      title: (unit.shortLabel || ('어휘 ' + unit.number)) + ' · ' + meta.title,
       subtitle: meta.subtitle,
       xpReward: meta.xp,
       isChallenge: meta.isChallenge,
@@ -1047,6 +1070,7 @@ window.LingoApp.Engine = (function () {
     generateHeartRefillLesson: generateHeartRefillLesson,
     generateCharacterQuiz: generateCharacterQuiz,
     generateVocabDrill: generateVocabDrill,
+    pickDistinctVocab: pickDistinctVocab,
     gradeTypingAnswer: gradeTypingAnswer,
     stripToneMarks: stripToneMarks,
     resolveTokenReading: resolveTokenReading

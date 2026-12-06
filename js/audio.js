@@ -91,22 +91,43 @@ window.LingoApp.Audio = (function () {
     playTone(1174.66, 0.32, 0.38, 'sine', 0.18);
   }
 
-  function pickVoice(lang) {
-    if (!voices.length) loadVoices();
-    const prefix = (lang || '').toLowerCase().split('-')[0];
-    const exact = voices.filter(function (v) {
-      return (v.lang || '').toLowerCase() === (lang || '').toLowerCase();
+  function pickVoice(lang, voiceList) {
+    if (!voiceList && !voices.length) loadVoices();
+    const list = voiceList || voices;
+    const req = (lang || '').toLowerCase();
+    const prefix = req.split('-')[0];
+    const preferredRe = /google|tingting|meijia|kyoko|o-ren|siri|premium|enhanced/i;
+
+    const exact = list.filter(function (v) {
+      return (v.lang || '').toLowerCase() === req;
     });
     if (exact.length) {
-      const preferred = exact.find(function (v) {
-        return /google|tingting|meijia|kyoko|o-ren|siri|premium|enhanced/i.test(v.name);
-      });
+      const preferred = exact.find(function (v) { return preferredRe.test(v.name || ''); });
       return preferred || exact[0];
     }
-    const partial = voices.filter(function (v) {
+
+    if (prefix === 'zh' && req !== 'zh-hk') {
+      const mandarinOnly = list.filter(function (v) {
+        const tag = ((v.lang || '') + ' ' + (v.name || '')).toLowerCase();
+        return /^zh/.test(tag) && !/zh[-_]hk|\byue\b|cantonese|sin[-_]?ji/.test(tag);
+      });
+      if (mandarinOnly.length) {
+        const mainland = mandarinOnly.filter(function (v) {
+          const vl = (v.lang || '').toLowerCase();
+          return vl.indexOf('zh-cn') === 0 || vl.indexOf('zh-hans') === 0 || vl.indexOf('zh-sg') === 0;
+        });
+        const pool = mainland.length ? mainland : mandarinOnly;
+        const prefM = pool.find(function (v) { return preferredRe.test(v.name || ''); });
+        return prefM || pool[0];
+      }
+      return null;
+    }
+
+    const partial = list.filter(function (v) {
       return (v.lang || '').toLowerCase().indexOf(prefix) === 0;
     });
-    return partial[0] || null;
+    const prefP = partial.find(function (v) { return preferredRe.test(v.name || ''); });
+    return prefP || partial[0] || null;
   }
 
   function speak(text, lang, slow) {
@@ -135,6 +156,7 @@ window.LingoApp.Audio = (function () {
     playCorrect: playCorrect,
     playWrong: playWrong,
     playComplete: playComplete,
-    playLevelUp: playLevelUp
+    playLevelUp: playLevelUp,
+    pickVoice: pickVoice
   };
 })();

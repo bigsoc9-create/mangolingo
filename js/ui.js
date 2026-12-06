@@ -372,9 +372,10 @@ window.LingoApp.UI = (function () {
           '<div class="unit-card' + (unit.isVocabUnit ? ' vocab-unit-card' : '') + '" style="--unit-color:' + unit.color + '">' +
             '<div class="unit-card-head">' +
               '<div class="unit-head-left">' +
-                '<div class="unit-icon-box">' + String(unit.number).padStart(2, '0') + '</div>' +
+                '<div class="unit-icon-box">' + (unit.isVocabUnit ? ('V' + unit.number) : String(unit.number).padStart(2, '0')) + '</div>' +
                 '<div>' +
-                  '<div class="unit-eyebrow">UNIT ' + String(unit.number).padStart(2, '0') +
+                  '<div class="unit-eyebrow">' +
+                    (unit.isVocabUnit ? esc(unit.badgeLabel || ('VOCAB ' + String(unit.number).padStart(2, '0'))) : ('UNIT ' + String(unit.number).padStart(2, '0'))) +
                     (unit.isVocabUnit ? ' <span class="vocab-unit-badge">공식 어휘 확장 · ' + unit.vocab.length + '단어</span>' : '') +
                   '</div>' +
                   '<h3>' + esc(unit.title) + '</h3>' +
@@ -508,8 +509,8 @@ window.LingoApp.UI = (function () {
     const unit = course.units.find(function (u) { return u.id === unitId; });
     if (!unit) return;
 
-    document.getElementById('guidebook-badge').textContent = course.name + ' · ' + unit.number + '단원 가이드북';
-    document.getElementById('guidebook-title').textContent = 'UNIT ' + String(unit.number).padStart(2, '0') + ' · ' + unit.title;
+    document.getElementById('guidebook-badge').textContent = course.name + ' · ' + (unit.isVocabUnit ? ('어휘 ' + unit.number) : (unit.number + '단원')) + ' 가이드북';
+    document.getElementById('guidebook-title').textContent = (unit.isVocabUnit ? (unit.badgeLabel || ('VOCAB ' + String(unit.number).padStart(2, '0'))) : ('UNIT ' + String(unit.number).padStart(2, '0'))) + ' · ' + unit.title;
 
     let html = '<p style="font-size:15px;line-height:1.6;margin-top:0">' + esc(unit.guidebook.summary) + '</p>';
     const grammarPoints = (unit.guidebook && unit.guidebook.grammarPoints) || [];
@@ -1277,7 +1278,9 @@ window.LingoApp.UI = (function () {
           '<div class="compose-feedback-actions">' +
             (!composeResult.passed
               ? '<button type="button" class="btn-secondary" id="compose-retry-btn">다시 고쳐 쓰기</button>' +
-                '<button type="button" class="btn-secondary" id="compose-self-pass-btn">내 표현 정답 인정</button>'
+                (composeResult.status === 'close' && composeInput.trim()
+                  ? '<button type="button" class="btn-secondary" id="compose-self-pass-btn">내 표현 정답 인정</button>'
+                  : '')
               : '<button type="button" class="btn-secondary" id="compose-retry-btn">다시 써보기</button>') +
             '<button type="button" class="btn-primary" id="compose-next-after-btn">다음 문항 →</button>' +
           '</div>' +
@@ -1345,6 +1348,17 @@ window.LingoApp.UI = (function () {
     renderComposeTab();
     renderHeaderAndNav();
     renderRightPanel();
+    if (res.passed) {
+      const nextAfterBtn = document.getElementById('compose-next-after-btn');
+      if (nextAfterBtn) nextAfterBtn.focus();
+    } else {
+      const nextInput = document.getElementById('compose-input');
+      if (nextInput) {
+        nextInput.focus();
+        const len = nextInput.value.length;
+        nextInput.setSelectionRange(len, len);
+      }
+    }
   }
 
   function wireComposeStudioEvents(filtered, currentIdx, item) {
@@ -1682,7 +1696,7 @@ window.LingoApp.UI = (function () {
         '</div>' +
         '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + scopePct + '%;background:' + (activeSec ? esc(activeSec.color) : 'var(--accent)') + '"></div></div>' +
         '<div class="dict-level-summary-foot">' +
-          '<span class="dict-summary-hint">' + (s.activeCourse === 'zh' ? 'HSK 2.0 공식 급수 기준 600단어 수록' : '선택한 급수 필수 어휘 집중 연습') + '</span>' +
+          '<span class="dict-summary-hint">' + (s.activeCourse === 'zh' ? ('HSK 1~3급 총 ' + allItems.length + '단어 수록') : '선택한 급수 필수 어휘 집중 연습') + '</span>' +
           '<button type="button" class="btn-primary dict-drill-btn" id="dict-drill-btn">' + ICONS.bolt + ' <span>' + drillLabel + '</span></button>' +
         '</div>' +
       '</div>';
@@ -1697,13 +1711,15 @@ window.LingoApp.UI = (function () {
       course.sections.forEach(function (sec) {
         html += '<optgroup label="' + esc(sec.level) + '">';
         course.units.filter(function (u) { return u.sectionId === sec.id; }).forEach(function (u) {
-          html += '<option value="' + esc(u.id) + '" ' + (dictUnit === u.id ? 'selected' : '') + '>' + u.number + '단원: ' + esc(u.title) + '</option>';
+          const uLbl = u.isVocabUnit ? (u.shortLabel || ('어휘 ' + u.number)) : (u.number + '단원');
+          html += '<option value="' + esc(u.id) + '" ' + (dictUnit === u.id ? 'selected' : '') + '>' + uLbl + ': ' + esc(u.title) + '</option>';
         });
         html += '</optgroup>';
       });
     } else {
       unitsInLevel.forEach(function (u) {
-        html += '<option value="' + esc(u.id) + '" ' + (dictUnit === u.id ? 'selected' : '') + '>' + u.number + '단원: ' + esc(u.title) + '</option>';
+        const uLbl = u.isVocabUnit ? (u.shortLabel || ('어휘 ' + u.number)) : (u.number + '단원');
+        html += '<option value="' + esc(u.id) + '" ' + (dictUnit === u.id ? 'selected' : '') + '>' + uLbl + ': ' + esc(u.title) + '</option>';
       });
     }
     html +=
@@ -1750,7 +1766,9 @@ window.LingoApp.UI = (function () {
             statusCls = 'review';
             statusLabel = '복습 필요';
           }
-          const originLabel = v.unitNum ? (v.unitNum + '단원') : '공식 필수';
+          const originLabel = v.unitNum
+            ? (v.isVocabUnit ? ('어휘 ' + v.unitNum) : (v.unitNum + '단원'))
+            : '공식 필수';
           html +=
             '<div class="dict-item">' +
               '<div>' +
@@ -2831,6 +2849,20 @@ window.LingoApp.UI = (function () {
       clearInterval(examRunner.timerId);
       examRunner.timerId = null;
     }
+    if (examRunner && examRunner.visibilityHandler && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', examRunner.visibilityHandler);
+      examRunner.visibilityHandler = null;
+    }
+  }
+
+  function syncExamRemaining() {
+    if (!examRunner || examRunner.finished) return;
+    const elapsedSec = Math.floor((Date.now() - examRunner.startedAt) / 1000);
+    examRunner.remainingSec = Math.max(0, examRunner.exam.durationSec - elapsedSec);
+    updateExamTimerDisplay();
+    if (examRunner.remainingSec <= 0) {
+      submitMockExam(true);
+    }
   }
 
   function updateExamTimerDisplay() {
@@ -2860,19 +2892,19 @@ window.LingoApp.UI = (function () {
       remainingSec: exam.durationSec,
       startedAt: Date.now(),
       timerId: null,
+      visibilityHandler: null,
       finished: false,
       report: null,
       reviewFilter: 'all'
     };
 
-    examRunner.timerId = setInterval(function () {
-      if (!examRunner || examRunner.finished) return;
-      examRunner.remainingSec -= 1;
-      updateExamTimerDisplay();
-      if (examRunner.remainingSec <= 0) {
-        submitMockExam(true);
-      }
-    }, 1000);
+    examRunner.timerId = setInterval(syncExamRemaining, 1000);
+    if (typeof document !== 'undefined') {
+      examRunner.visibilityHandler = function () {
+        if (document.visibilityState === 'visible') syncExamRemaining();
+      };
+      document.addEventListener('visibilitychange', examRunner.visibilityHandler);
+    }
 
     document.getElementById('exam-modal').classList.remove('hidden');
     renderExamStep();

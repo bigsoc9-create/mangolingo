@@ -44,13 +44,13 @@ window.LingoApp.Compose = (function () {
         id: 'zh-comp-s1-4',
         sectionId: 's1',
         unitTitle: 'HSK 1 실전 작문',
-        grammarTag: '会 / 买 (조동사·소비)',
+        grammarTag: '可以 / 能 (가능·수단)',
         ko: '저는 컴퓨터로 사과를 살 수 있습니다.',
-        target: '我会用电脑买苹果。',
-        reading: 'Wǒ huì yòng diànnǎo mǎi píngguǒ.',
-        romaji: 'wo hui yong diannao mai pingguo',
-        tokens: ['我', '会', '电脑', '买', '苹果'],
-        alts: ['我用电脑买苹果。', '我可以用电脑买苹果。']
+        target: '我可以用电脑买苹果。',
+        reading: 'Wǒ kěyǐ yòng diànnǎo mǎi píngguǒ.',
+        romaji: 'wo keyi yong diannao mai pingguo',
+        tokens: ['我', '可以', '用', '电脑', '买', '苹果'],
+        alts: ['我能用电脑买苹果。']
       },
       {
         id: 'zh-comp-s1-5',
@@ -70,11 +70,11 @@ window.LingoApp.Compose = (function () {
         unitTitle: 'HSK 1 실전 작문',
         grammarTag: '很 + 형용사 (감정)',
         ko: '오늘 친구를 만나서 매우 기쁩니다.',
-        target: '今天认识朋友很高兴。',
-        reading: 'Jīntiān rènshi péngyou hěn gāoxìng.',
-        romaji: 'jintian renshi pengyou hen gaoxing',
-        tokens: ['今天', '认识', '朋友', '很', '高兴'],
-        alts: ['今天见到朋友很高兴。', '认识你我很高兴。']
+        target: '今天见到朋友，我很高兴。',
+        reading: 'Jīntiān jiàndào péngyou, wǒ hěn gāoxìng.',
+        romaji: 'jintian jiandao pengyou wo hen gaoxing',
+        tokens: ['今天', '见到', '朋友', '我', '很', '高兴'],
+        alts: ['今天见到朋友很高兴。', '今天见到了朋友，我很高兴。']
       },
 
       // HSK 2 (6)
@@ -119,12 +119,12 @@ window.LingoApp.Compose = (function () {
         sectionId: 's2',
         unitTitle: 'HSK 2 실전 작문',
         grammarTag: '虽然...但是... (양보·전환)',
-        ko: '이 문제는 조금 어렵지만 아주 재미있습니다.',
-        target: '这个问题有点儿难，但是很有意思。',
-        reading: 'Zhège wèntí yǒudiǎnr nán, dànshì hěn yǒu yìsi.',
-        romaji: 'zhege wenti youdianr nan danshi hen you yisi',
-        tokens: ['这个', '问题', '有点儿', '难', '但是', '有意思'],
-        alts: ['虽然这个问题有点儿难，但是很有意思。', '这个问题有点难，但是很有意思。']
+        ko: '비록 이 문제가 조금 어렵지만 아주 재미있습니다.',
+        target: '虽然这个问题有点儿难，但是很有意思。',
+        reading: 'Suīrán zhège wèntí yǒudiǎnr nán, dànshì hěn yǒu yìsi.',
+        romaji: 'suiran zhege wenti youdianr nan danshi hen you yisi',
+        tokens: ['虽然', '这个', '问题', '有点儿', '难', '但是', '有意思'],
+        alts: ['这个问题有点儿难，但是很有意思。', '虽然这个问题有点难，但是很有意思。']
       },
       {
         id: 'zh-comp-s2-5',
@@ -144,11 +144,11 @@ window.LingoApp.Compose = (function () {
         unitTitle: 'HSK 2 실전 작문',
         grammarTag: '已经...了 (완료)',
         ko: '형은 이미 호텔 방을 예약했습니다.',
-        target: '哥哥已经找好宾馆的房间了。',
-        reading: 'Gēge yǐjīng zhǎohǎo bīnguǎn de fángjiān le.',
-        romaji: 'gege yijing zhaohao binguan de fangjian le',
-        tokens: ['哥哥', '已经', '宾馆', '房间', '了'],
-        alts: ['哥哥已经订好酒店房间了。', '哥哥已经准备好房间了。']
+        target: '哥哥已经订好宾馆的房间了。',
+        reading: 'Gēge yǐjīng dìnghǎo bīnguǎn de fángjiān le.',
+        romaji: 'gege yijing dinghao binguan de fangjian le',
+        tokens: ['哥哥', '已经', '订好', '宾馆', '房间', '了'],
+        alts: ['哥哥已经订好酒店房间了。', '哥哥已经订好房间了。']
       },
 
       // HSK 3 (6)
@@ -270,7 +270,7 @@ window.LingoApp.Compose = (function () {
         grammarTag: '〜へ〜に行きます (이동 목적)',
         ko: '주말에 백화점에 구두를 사러 갑니다.',
         target: '週末にデパートへ靴を買いに行きます。',
-        reading: 'しゅうまつに でぱーとへ くつを かいに いきます。',
+        reading: 'しゅうまつに デパートへ くつを かいに いきます。',
         romaji: 'shuumatsu ni depaato e kutsu wo kai ni ikimasu',
         tokens: ['週末', 'に', 'デパート', 'へ', '靴', 'を', '買いに', '行きます'],
         alts: ['週末デパートに靴を買いに行きます。']
@@ -357,11 +357,11 @@ window.LingoApp.Compose = (function () {
         unitTitle: 'JLPT N4 실전 작문',
         grammarTag: '〜かもしれません (추측)',
         ko: '오후부터 비가 올지도 모르니 우산을 가져가세요.',
-        target: '午後から雨が降るかもしれませんから、傘を持って行ってください。',
-        reading: 'ごごから あめが ふるかもしれませんから、かさを もって いってください。',
-        romaji: 'gogo kara ame ga furu kamo shiremasen kara kasa wo motte itte kudasai',
-        tokens: ['午後から', '雨', 'が', '降る', 'かもしれません', '傘', 'を', '持って行ってください'],
-        alts: ['午後から雨が降るかもしれないので、傘を持って行ってください。']
+        target: '午後から雨が降るかもしれないので、傘を持って行ってください。',
+        reading: 'ごごから あめが ふるかもしれないので、かさを もって いってください。',
+        romaji: 'gogo kara ame ga furu kamo shirenai node kasa wo motte itte kudasai',
+        tokens: ['午後から', '雨', 'が', '降る', 'かもしれないので', '傘', 'を', '持って行ってください'],
+        alts: ['午後から雨が降るかもしれませんから、傘を持って行ってください。']
       },
       {
         id: 'ja-comp-s3-4',
@@ -466,20 +466,55 @@ window.LingoApp.Compose = (function () {
     return '';
   }
 
+  const TRAD_TO_SIMP = {
+    '學': '学', '漢': '汉', '語': '语', '國': '国', '歡': '欢', '點': '点', '兒': '儿',
+    '電': '电', '腦': '脑', '買': '买', '賣': '卖', '飛': '飞', '機': '机', '這': '这',
+    '個': '个', '們': '们', '對': '对', '沒': '没', '關': '关', '係': '系', '謝': '谢',
+    '師': '师', '說': '说', '話': '话', '聽': '听', '讀': '读', '寫': '写', '開': '开',
+    '見': '见', '進': '进', '過': '过', '還': '还', '從': '从', '讓': '让', '給': '给',
+    '幫': '帮', '準': '准', '備': '备', '問': '问', '題': '题', '決': '决', '環': '环',
+    '習': '习', '慣': '惯', '辦': '办', '體': '体', '氣': '气', '熱': '热', '愛': '爱',
+    '貓': '猫', '書': '书', '車': '车', '長': '长', '時': '时', '間': '间', '經': '经',
+    '樣': '样', '為': '为', '與': '与', '嗎': '吗', '來': '来', '東': '东', '兩': '两',
+    '歲': '岁', '號': '号', '錢': '钱', '飯': '饭', '麵': '面', '條': '条', '紅': '红',
+    '藍': '蓝', '貴': '贵', '舊': '旧', '遠': '远', '離': '离', '場': '场', '鐵': '铁',
+    '傘': '伞', '雖': '虽', '認': '认', '識': '识', '興': '兴', '請': '请', '醫': '医',
+    '院': '院', '賓': '宾', '館': '馆', '試': '试', '運': '运', '動': '动', '乾': '干',
+    '淨': '净', '應': '应', '該': '该', '萬': '万', '裡': '里', '韓': '韩', '飲': '饮',
+    '覺': '觉', '會': '会', '親': '亲', '隻': '只', '張': '张',
+    '蘋': '苹', '網': '网', '邊': '边', '錯': '错', '鍛': '锻', '煉': '炼', '壞': '坏'
+  };
+
+  function toSimplifiedZh(str) {
+    return String(str || '').replace(/[\u4E00-\u9FFF]/g, function (ch) {
+      return TRAD_TO_SIMP[ch] || ch;
+    });
+  }
+
+  function kataToHira(str) {
+    return String(str || '').replace(/[\u30A1-\u30F6]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0x60);
+    });
+  }
+
   function stripPunct(str) {
     return String(str || '')
       .toLowerCase()
-      .replace(/[。，、？！；：·…,.?!;:'"“”‘’()（）\[\]\-~〜\s]/g, '');
+      .replace(/[。，、？！；：·…,.?!;:'"“”‘’()（）\[\]\-~〜ー\s]/g, '');
   }
 
   function canonZh(str) {
-    return stripPunct(str)
+    return stripPunct(toSimplifiedZh(str))
       .replace(/哪儿/g, '哪里')
       .replace(/这儿/g, '这里')
       .replace(/那儿/g, '那里')
       .replace(/一点儿/g, '一点')
       .replace(/有点儿/g, '有点')
       .replace(/不客气/g, '不用谢');
+  }
+
+  function hasPinyinTone(str) {
+    return /[1-5]/.test(str) || /[\u0100-\u01FF\u0300-\u036Fǖǘǚǜ]/.test(String(str || '').normalize('NFD'));
   }
 
   function normPinyin(str) {
@@ -495,12 +530,20 @@ window.LingoApp.Compose = (function () {
   }
 
   function canonJa(str) {
-    return stripPunct(str)
+    const hira = kataToHira(str).toLowerCase();
+    return hira
+      .replace(/[。，、？！；：·…,.?!;:'"“”‘’()（）\[\]\-~〜\s]/g, '')
       .replace(/私/g, 'わたし')
       .replace(/貴方/g, 'あなた')
       .replace(/誰/g, 'だれ')
       .replace(/何処/g, 'どこ')
-      .replace(/何/g, 'なん')
+      .replace(/何時/g, 'なんじ')
+      .replace(/何人/g, 'なんにん')
+      .replace(/何曜日/g, 'なんようび')
+      .replace(/何ですか/g, 'なんですか')
+      .replace(/何の/g, 'なんの')
+      .replace(/何を/g, 'なにを')
+      .replace(/何が/g, 'なにが')
       .replace(/友達/g, 'ともだち')
       .replace(/学生/g, 'がくせい')
       .replace(/先生/g, 'せんせい')
@@ -520,12 +563,21 @@ window.LingoApp.Compose = (function () {
       .replace(/今日/g, 'きょう')
       .replace(/明日/g, 'あした')
       .replace(/来年/g, 'らいねん')
+      .replace(/来月/g, 'らいげつ')
+      .replace(/来週/g, 'らいしゅう')
+      .replace(/来ます/g, 'きます')
+      .replace(/来まし/g, 'きまし')
+      .replace(/来て/g, 'きて')
+      .replace(/来ない/g, 'こない')
+      .replace(/見ます/g, 'みます')
+      .replace(/見まし/g, 'みまし')
+      .replace(/見て/g, 'みて')
+      .replace(/見ない/g, 'みない')
+      .replace(/見ること/g, 'みること')
       .replace(/好き/g, 'すき')
       .replace(/食べ/g, 'たべ')
       .replace(/飲み/g, 'のみ')
       .replace(/行き/g, 'いき')
-      .replace(/来/g, 'き')
-      .replace(/見/g, 'み')
       .replace(/買い/g, 'かい')
       .replace(/話し/g, 'はなし')
       .replace(/読み/g, 'よみ')
@@ -533,7 +585,12 @@ window.LingoApp.Compose = (function () {
   }
 
   function normJaRomaji(str) {
-    return stripPunct(str)
+    const clean = String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\bwo\b/g, 'o');
+    return stripPunct(clean)
       .replace(/shi/g, 'si')
       .replace(/chi/g, 'ti')
       .replace(/tsu/g, 'tu')
@@ -551,21 +608,67 @@ window.LingoApp.Compose = (function () {
     return latinCount / clean.length >= 0.7;
   }
 
-  function charOverlapScore(a, b) {
+  function lcsRatio(a, b) {
     if (!a || !b) return 0;
-    const counts = {};
-    for (let i = 0; i < a.length; i++) {
-      counts[a[i]] = (counts[a[i]] || 0) + 1;
-    }
-    let hit = 0;
-    for (let j = 0; j < b.length; j++) {
-      const ch = b[j];
-      if (counts[ch] > 0) {
-        hit += 1;
-        counts[ch] -= 1;
+    const m = a.length;
+    const n = b.length;
+    let prev = new Array(n + 1).fill(0);
+    let curr = new Array(n + 1).fill(0);
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        if (a[i - 1] === b[j - 1]) curr[j] = prev[j - 1] + 1;
+        else curr[j] = prev[j] >= curr[j - 1] ? prev[j] : curr[j - 1];
       }
+      const tmp = prev;
+      prev = curr;
+      curr = tmp;
     }
-    return (2 * hit) / (a.length + b.length);
+    return (2 * prev[n]) / (m + n);
+  }
+
+  function orderedTokenMatch(normTokens, normInput) {
+    if (!normTokens.length) return [];
+    let cursor = 0;
+    return normTokens.map(function (tk) {
+      if (!tk) return false;
+      const idx = normInput.indexOf(tk, cursor);
+      if (idx !== -1) {
+        cursor = idx + tk.length;
+        return true;
+      }
+      return false;
+    });
+  }
+
+  function hasZhNegation(str, latinMode) {
+    if (latinMode) {
+      const clean = normPinyin(String(str || '').replace(/\b(bu\s*keqi|bu\s*yong\s*xie)\b/gi, ''))
+        .replace(/[^a-z\s]/g, '');
+      const spaced = String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[1-5]/g, '')
+        .replace(/\b(bu\s*keqi|bu\s*yong\s*xie)\b/g, '');
+      return /\b(bu|bushi|buyao|buxiang|buneng|buhui|mei|meiyou|bie)\b/.test(spaced);
+    }
+    const s = toSimplifiedZh(str).replace(/不客气|不用谢/g, '');
+    return /[不没别]/.test(s);
+  }
+
+  function hasJaNegation(str, latinMode) {
+    if (latinMode) {
+      const spaced = String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/kamo\s*shire(nai|masen)/g, '');
+      return /\b(nai|masen|nakatta|ja\s*arimasen|dewa\s*arimasen)\b/.test(spaced) ||
+        /(masen|arimasen|nakatta)\b/.test(spaced);
+    }
+    const hira = kataToHira(str)
+      .replace(/かもしれ(ない|ません)/g, '');
+    return /(ない|ません|なかった|ませんでした|じゃありません|ではありません)/.test(hira);
   }
 
   function gradeComposition(userInput, item, courseId) {
@@ -605,31 +708,53 @@ window.LingoApp.Compose = (function () {
       const readingList = [item.reading, item.romaji].filter(Boolean);
       const readingHit = Boolean(inPin) && readingList.some(function (r) { return normPinyin(r) === inPin; });
       if (readingHit) {
+        const toned = hasPinyinTone(raw);
         return {
           passed: true,
           status: 'reading_match',
-          score: 95,
+          score: toned ? 95 : 90,
           input: raw,
-          heading: '정답입니다! (병음 표기 인정)',
-          detail: '병음과 어순이 정확합니다. 아래 한자 정표기도 함께 눈으로 익혀 보세요.',
+          heading: toned ? '정답입니다! (병음 표기 인정)' : '정답입니다! (성조 미확인 · 병음 인정)',
+          detail: toned
+            ? '병음과 어순이 정확합니다. 아래 한자 정표기도 함께 눈으로 익혀 보세요.'
+            : '병음 철자와 어순은 정확합니다. 성조는 채점되지 않았으니 아래 성조·한자 정표기를 함께 확인해 보세요.',
           tokenDiff: tokens.map(function (tk) { return { text: tk, matched: true }; })
         };
       }
 
-      const tokenDiff = tokens.map(function (tk) {
-        const tkCanon = canonZh(tk);
-        const tkRead = getTokenReading('zh', tk);
-        const matched = latinMode
-          ? Boolean(tkRead && inPin.indexOf(normPinyin(tkRead)) !== -1)
-          : Boolean(tkCanon && inCanon.indexOf(tkCanon) !== -1);
-        return { text: tk, matched: matched };
+      const tokenNorms = tokens.map(function (tk) {
+        if (latinMode) {
+          const tkRead = getTokenReading('zh', tk);
+          return tkRead ? normPinyin(tkRead) : '';
+        }
+        return canonZh(tk);
       });
+      const inputForTokens = latinMode ? inPin : inCanon;
+      const orderedHits = orderedTokenMatch(tokenNorms, inputForTokens);
+      const tokenDiff = tokens.map(function (tk, idx) {
+        return { text: tk, matched: Boolean(orderedHits[idx]) };
+      });
+
       const hitCount = tokenDiff.filter(function (d) { return d.matched; }).length;
-      const tokenRatio = tokenDiff.length ? hitCount / tokenDiff.length : 0;
-      const charScore = latinMode
-        ? charOverlapScore(inPin, normPinyin(item.reading || item.romaji || ''))
-        : charOverlapScore(inCanon, canonZh(item.target));
-      const score = Math.round(Math.max(tokenRatio, charScore) * 100);
+      const orderedRatio = tokenDiff.length ? hitCount / tokenDiff.length : 0;
+      const lcsScore = latinMode
+        ? lcsRatio(inPin, normPinyin(item.reading || item.romaji || ''))
+        : lcsRatio(inCanon, canonZh(item.target));
+      let score = Math.min(95, Math.round(lcsScore * 60 + orderedRatio * 40));
+
+      const negMismatch = hasZhNegation(raw, latinMode) !== hasZhNegation(item.target, false);
+      if (negMismatch) {
+        score = Math.min(score, 55);
+        return {
+          passed: false,
+          status: 'wrong',
+          score: score,
+          input: raw,
+          heading: '긍정·부정 의미가 반대입니다',
+          detail: '부정 표현(不/没/别) 유무가 모범 문장과 다릅니다. 문장 의미를 다시 확인해 보세요.',
+          tokenDiff: tokenDiff
+        };
+      }
 
       if (score >= 65) {
         return {
@@ -638,7 +763,7 @@ window.LingoApp.Compose = (function () {
           score: score,
           input: raw,
           heading: '거의 맞았어요! (' + score + '%)',
-          detail: '핵심 단어가 대부분 들어 있습니다. 누락된 표현만 보완하거나, 자연스러운 다른 표현이라면 직접 정답 인정할 수 있어요.',
+          detail: '핵심 단어와 어순이 대부분 맞습니다. 빠진 표현만 보완하거나, 자연스러운 다른 표현이라면 직접 정답 인정할 수 있어요.',
           tokenDiff: tokenDiff
         };
       }
@@ -670,7 +795,7 @@ window.LingoApp.Compose = (function () {
           score: 95,
           input: raw,
           heading: '정답입니다! (읽기 표기 인정)',
-          detail: '히라가나 표기가 정확합니다. 한자·가나 정표기도 함께 확인해 보세요.',
+          detail: '가나 표기가 정확합니다. 한자 정표기도 함께 확인해 보세요.',
           tokenDiff: tokens.map(function (tk) { return { text: tk, matched: true }; })
         };
       }
@@ -701,24 +826,42 @@ window.LingoApp.Compose = (function () {
       };
     }
 
-    const jaTokenDiff = tokens.map(function (tk) {
-      const tkCanon = canonJa(tk);
+    const jaTokenNorms = tokens.map(function (tk) {
       const tkRead = getTokenReading('ja', tk);
-      let matched = false;
-      if (latinMode) {
-        matched = Boolean(tkRead && jaRomIn.indexOf(normJaRomaji(tkRead)) !== -1);
-      } else {
-        matched = Boolean(tkCanon && jaCanon.indexOf(tkCanon) !== -1) ||
-          Boolean(tkRead && jaCanon.indexOf(canonJa(tkRead)) !== -1);
-      }
-      return { text: tk, matched: matched };
+      if (latinMode) return tkRead ? normJaRomaji(tkRead) : '';
+      return canonJa(tk) || (tkRead ? canonJa(tkRead) : '');
     });
+    const jaInputForTokens = latinMode ? jaRomIn : jaCanon;
+    const jaOrderedHits = orderedTokenMatch(jaTokenNorms, jaInputForTokens);
+    const jaTokenDiff = tokens.map(function (tk, idx) {
+      if (jaOrderedHits[idx]) return { text: tk, matched: true };
+      const tkRead = getTokenReading('ja', tk);
+      if (!latinMode && tkRead) {
+        return { text: tk, matched: jaCanon.indexOf(canonJa(tkRead)) !== -1 };
+      }
+      return { text: tk, matched: false };
+    });
+
     const jaHitCount = jaTokenDiff.filter(function (d) { return d.matched; }).length;
-    const jaTokenRatio = jaTokenDiff.length ? jaHitCount / jaTokenDiff.length : 0;
-    const jaCharScore = latinMode
-      ? charOverlapScore(jaRomIn, normJaRomaji(item.romaji || ''))
-      : charOverlapScore(jaCanon, canonJa(item.target));
-    const jaScore = Math.round(Math.max(jaTokenRatio, jaCharScore) * 100);
+    const jaOrderedRatio = jaTokenDiff.length ? jaHitCount / jaTokenDiff.length : 0;
+    const jaLcs = latinMode
+      ? lcsRatio(jaRomIn, normJaRomaji(item.romaji || ''))
+      : lcsRatio(jaCanon, canonJa(item.target));
+    let jaScore = Math.min(95, Math.round(jaLcs * 60 + jaOrderedRatio * 40));
+
+    const jaNegMismatch = hasJaNegation(raw, latinMode) !== hasJaNegation(item.target, false);
+    if (jaNegMismatch) {
+      jaScore = Math.min(jaScore, 55);
+      return {
+        passed: false,
+        status: 'wrong',
+        score: jaScore,
+        input: raw,
+        heading: '긍정·부정 의미가 반대입니다',
+        detail: '부정 표현(ない/ません) 유무가 모범 문장과 다릅니다. 문장 뜻을 다시 확인해 보세요.',
+        tokenDiff: jaTokenDiff
+      };
+    }
 
     if (jaScore >= 65) {
       return {

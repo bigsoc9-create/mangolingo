@@ -2,6 +2,7 @@ window.LingoApp = window.LingoApp || {};
 
 window.LingoApp.Cloud = (function () {
   const Storage = window.LingoApp.Storage;
+  const OWNER_KEY = 'lingo_cjk_owner_uid_v1';
 
   let auth = null;
   let db = null;
@@ -18,6 +19,24 @@ window.LingoApp.Cloud = (function () {
 
   function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
+  }
+
+  function getStoredOwnerUid() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return window.localStorage.getItem(OWNER_KEY) || '';
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  function setStoredOwnerUid(uid) {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        if (uid) window.localStorage.setItem(OWNER_KEY, uid);
+        else window.localStorage.removeItem(OWNER_KEY);
+      }
+    } catch (e) {}
   }
 
   function getConfig() {
@@ -182,14 +201,25 @@ window.LingoApp.Cloud = (function () {
     if (!remoteState || typeof remoteState !== 'object') {
       return clone(localState);
     }
-    if (!Storage.hasMeaningfulProgress(localState) && Storage.hasMeaningfulProgress(remoteState)) {
-      const adopted = clone(remoteState);
-      adopted.updatedAt = Math.max(remoteState.updatedAt || 0, Date.now());
-      return adopted;
-    }
 
     const a = localState || {};
     const b = remoteState || {};
+    const aReset = (a.settings && a.settings.resetAt) || 0;
+    const bReset = (b.settings && b.settings.resetAt) || 0;
+
+    if (aReset > bReset && aReset >= (b.updatedAt || 0)) {
+      return clone(a);
+    }
+    if (bReset > aReset && bReset >= (a.updatedAt || 0)) {
+      return clone(b);
+    }
+
+    if (!Storage.hasMeaningfulProgress(a) && Storage.hasMeaningfulProgress(b)) {
+      const adopted = clone(b);
+      adopted.updatedAt = b.updatedAt || Date.now();
+      return adopted;
+    }
+
     const newer = (b.updatedAt || 0) >= (a.updatedAt || 0) ? b : a;
 
     const aStats = a.stats || {};
@@ -236,11 +266,14 @@ window.LingoApp.Cloud = (function () {
     const aProg = a.progress || {};
     const bProg = b.progress || {};
 
+    const mergedSettings = clone(newer.settings || a.settings || {});
+    mergedSettings.resetAt = Math.max(aReset, bReset);
+
     return {
-      updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0, Date.now()),
+      updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) || Date.now(),
       activeCourse: newer.activeCourse === 'ja' ? 'ja' : 'zh',
-      activeTab: newer.activeTab || 'learn',
-      settings: clone(newer.settings || a.settings || {}),
+      activeTab: a.activeTab || newer.activeTab || 'learn',
+      settings: mergedSettings,
       stats: {
         totalXp: Math.max(aStats.totalXp || 0, bStats.totalXp || 0),
         streak: streak,
@@ -295,7 +328,7 @@ window.LingoApp.Cloud = (function () {
       state: clone(s)
     };
 
-    return db.collection('users').doc(currentUser.uid).set(payload, { merge: true })
+    return db.collection('users').doc(currentUser.uid).set(payload)
       .then(function () {
         lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, s.updatedAt || 0);
         lastSyncAt = Date.now();
@@ -311,8 +344,12 @@ window.LingoApp.Cloud = (function () {
       });
   }
 
-  function schedulePush() {
+  function schedulePush(_state, opts) {
     if (!db || !currentUser) return;
+    if (opts && opts.forceOverwrite) {
+      pushStateNow();
+      return;
+    }
     hasDirtyPending = true;
     if (pushTimer) clearTimeout(pushTimer);
     setStatus('syncing');
@@ -427,6 +464,11 @@ window.LingoApp.Cloud = (function () {
 
       auth.onAuthStateChanged(function (user) {
         if (user) {
+          const prevOwner = getStoredOwnerUid();
+          if (prevOwner && prevOwner !== user.uid && Storage.clearLocalForSignOut) {
+            Storage.clearLocalForSignOut();
+          }
+          setStoredOwnerUid(user.uid);
           currentUser = {
             uid: user.uid,
             displayName: user.displayName || '',
@@ -521,7 +563,12 @@ window.LingoApp.Cloud = (function () {
         pushTimer = null;
       }
       hasDirtyPending = false;
-      return auth.signOut();
+      setStoredOwnerUid('');
+      return auth.signOut().then(function () {
+        if (Storage.clearLocalForSignOut) {
+          Storage.clearLocalForSignOut();
+        }
+      });
     });
   }
 

@@ -229,13 +229,13 @@ window.LingoApp.COURSES.ja = {
     'は': 'wa',
     'か': 'ka',
     'の': 'no',
-    'ミンジュン': 'みんじゅん',
+    'ミンジュン': 'ミンジュン',
     '山田さん': 'やまださん',
     'お名前': 'おなまえ',
     '何': 'なん',
     'じゃありません': 'ja arimasen',
     'ございます': 'gozaimasu',
-    'キムさん': 'きむさん',
+    'キムさん': 'キムさん',
     'も': 'mo',
     '日本語': 'にほんご',
     'その': 'sono',
@@ -245,7 +245,7 @@ window.LingoApp.COURSES.ja = {
     '四人': 'よにん',
     'を': 'wo',
     'だれ': 'dare',
-    'ソウル': 'そうる',
+    'ソウル': 'ソウル',
     'に': 'ni',
     'います': 'imasu',
     'へ': 'e',
@@ -254,14 +254,14 @@ window.LingoApp.COURSES.ja = {
     '毎日': 'まいにち',
     'が': 'ga',
     '夜': 'よる',
-    'テレビ': 'てれび',
+    'テレビ': 'テレビ',
     '八時': 'はちじ',
     '始まります': 'はじまります',
     'この': 'kono',
     'あの': 'ano',
     'お店': 'おみせ',
     '安くて': 'やすくて',
-    'デパート': 'でぱーと',
+    'デパート': 'デパート',
     '静かな': 'しずかな',
     '図書館': 'としょかん',
     'どんな': 'donna',
@@ -270,7 +270,7 @@ window.LingoApp.COURSES.ja = {
     'りんご': 'ringo',
     'あまり': 'amari',
     '高くない': 'たかくない',
-    'パソコン': 'ぱそこん',
+    'パソコン': 'パソコン',
     '買いたい': 'かいたい',
     '見ています': 'みています',
     '京都': 'きょうと',
@@ -292,14 +292,14 @@ window.LingoApp.COURSES.ja = {
     '夏': 'なつ',
     'ですが': 'desu ga',
     '冬': 'ふゆ',
-    'スポーツ': 'すぽーつ',
+    'スポーツ': 'スポーツ',
     'の中で': 'のなかで',
-    'サッカー': 'さっかー',
+    'サッカー': 'サッカー',
     '好きです': 'すきです',
     '降っています': 'ふっています',
     '見ることです': 'みることです',
     '兄': 'あに',
-    'ピアノ': 'ぴあの',
+    'ピアノ': 'ピアノ',
     '歌': 'うた',
     '下手ですが': 'へたですが',
     '歌います': 'うたいます',
@@ -376,7 +376,9 @@ window.LingoApp.COURSES.ja = {
     '経験に': 'けいけんに',
     'しています': 'shite imasu',
     'これからも': 'korekara mo',
-    '勉強を': 'べんきょうを'
+    '勉強を': 'べんきょうを',
+    'やっと': 'やっと',
+    '安心しました': 'あんしんしました'
   },
   units: [
     // ======================== JLPT N5 기초 : UNIT 1 ========================
@@ -475,7 +477,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u1-s3',
           target: 'はじめまして、わたしの名前はミンジュンです。',
-          reading: 'はじめまして、わたしの なまえは みんじゅんです。',
+          reading: 'はじめまして、わたしの なまえは ミンジュンです。',
           romaji: 'hajimemashite watashi no namae wa minjun desu',
           tokens: ['はじめまして', 'わたし', 'の', '名前', 'は', 'ミンジュン', 'です'],
           ko: '처음 뵙겠습니다, 제 이름은 민준입니다.',
@@ -585,7 +587,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u1-s8',
           target: 'キムさんも学生ですか。',
-          reading: 'きむさんも がくせいですか。',
+          reading: 'キムさんも がくせいですか。',
           romaji: 'kimu san mo gakusei desu ka',
           tokens: ['キムさん', 'も', '学生', 'です', 'か'],
           ko: '김 씨도 학생입니까?',
@@ -627,7 +629,7 @@ window.LingoApp.COURSES.ja = {
             explanation: '사물을 가리킬 때 쓰는 지시대명사입니다. 뒤에 명사가 바로 오면 この本(이 책) 형태로 바뀝니다.',
             examples: [
               { target: 'これはわたしの本です。', reading: 'これは わたしの ほんです。', ko: '이것은 제 책입니다.' },
-              { target: 'そのコーヒーはいくらですか。', reading: 'その こーひーは いくらですか。', ko: '그 커피는 얼마입니까?' }
+              { target: 'そのコーヒーはいくらですか。', reading: 'その コーヒーは いくらですか。', ko: '그 커피는 얼마입니까?' }
             ]
           },
           {
@@ -647,7 +649,7 @@ window.LingoApp.COURSES.ja = {
         { id: 'ja-u2-v3', text: 'あれ', reading: 'あれ', romaji: 'are', ko: '저것', pos: '대명사' },
         { id: 'ja-u2-v4', text: '本', reading: 'ほん', romaji: 'hon', ko: '책', pos: '명사' },
         { id: 'ja-u2-v5', text: '水', reading: 'みず', romaji: 'mizu', ko: '물', pos: '명사' },
-        { id: 'ja-u2-v6', text: 'コーヒー', reading: 'こーひー', romaji: 'koohii', ko: '커피', pos: '명사' },
+        { id: 'ja-u2-v6', text: 'コーヒー', reading: 'コーヒー', romaji: 'koohii', ko: '커피', pos: '명사' },
         { id: 'ja-u2-v7', text: '家族', reading: 'かぞく', romaji: 'kazoku', ko: '가족', pos: '명사' },
         { id: 'ja-u2-v8', text: '父', reading: 'ちち', romaji: 'chichi', ko: '(나의) 아버지', pos: '명사' },
         { id: 'ja-u2-v9', text: '母', reading: 'はは', romaji: 'haha', ko: '(나의) 어머니', pos: '명사' },
@@ -681,7 +683,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u2-s2',
           target: 'そのコーヒーはいくらですか。',
-          reading: 'その こーひーは いくらですか。',
+          reading: 'その コーヒーは いくらですか。',
           romaji: 'sono koohii wa ikura desu ka',
           tokens: ['その', 'コーヒー', 'は', 'いくら', 'です', 'か'],
           ko: '그 커피는 얼마입니까?',
@@ -758,7 +760,7 @@ window.LingoApp.COURSES.ja = {
             answer: '家族',
             answerReading: 'かぞく',
             distractors: [
-              { text: 'コーヒー', reading: 'こーひー' },
+              { text: 'コーヒー', reading: 'コーヒー' },
               { text: '水', reading: 'みず' },
               { text: 'それ', reading: 'それ' }
             ],
@@ -791,7 +793,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u2-s7',
           target: 'それはだれのコーヒーですか。',
-          reading: 'それは だれの こーひーですか。',
+          reading: 'それは だれの コーヒーですか。',
           romaji: 'sore wa dare no koohii desu ka',
           tokens: ['それ', 'は', 'だれ', 'の', 'コーヒー', 'です', 'か'],
           ko: '그것은 누구의 커피입니까?',
@@ -800,7 +802,7 @@ window.LingoApp.COURSES.ja = {
             before: 'それはだれの',
             after: 'ですか。',
             answer: 'コーヒー',
-            answerReading: 'こーひー',
+            answerReading: 'コーヒー',
             distractors: [
               { text: '父', reading: 'ちち' },
               { text: '母', reading: 'はは' },
@@ -813,7 +815,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u2-s8',
           target: '母はソウルにいます。',
-          reading: 'ははは そうるに います。',
+          reading: 'ははは ソウルに います。',
           romaji: 'haha wa souru ni imasu',
           tokens: ['母', 'は', 'ソウル', 'に', 'います'],
           ko: '어머니는 서울에 계십니다.',
@@ -975,7 +977,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u3-s5',
           target: '毎日、コーヒーを飲みます。',
-          reading: 'まいにち、こーひーを のみます。',
+          reading: 'まいにち、コーヒーを のみます。',
           romaji: 'mainichi koohii wo nomimasu',
           tokens: ['毎日', 'コーヒー', 'を', '飲みます'],
           ko: '매일 커피를 마십니다.',
@@ -1019,7 +1021,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u3-s7',
           target: '夜、テレビを見ます。',
-          reading: 'よる、てれびを みます。',
+          reading: 'よる、テレビを みます。',
           romaji: 'yoru terebi wo mimasu',
           tokens: ['夜', 'テレビ', 'を', '見ます'],
           ko: '밤에 텔레비전을 봅니다.',
@@ -1159,7 +1161,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u4-s3',
           target: 'デパートで新しい服を買います。',
-          reading: 'でぱーとで あたらしい ふくを かいます。',
+          reading: 'デパートで あたらしい ふくを かいます。',
           romaji: 'depaato de atarashii fuku wo kaimasu',
           tokens: ['デパート', 'で', '新しい', '服', 'を', '買います'],
           ko: '백화점에서 새 옷을 삽니다.',
@@ -1269,11 +1271,11 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u4-s8',
           target: '安いパソコンを買いたいです。',
-          reading: 'やすい ぱそこんを かいたいです。',
+          reading: 'やすい パソコンを かいたいです。',
           romaji: 'yasui pasokon wo kaitai desu',
           tokens: ['安い', 'パソコン', 'を', '買いたい', 'です'],
-          ko: '저렴한 노트북을 사고 싶습니다.',
-          koTokens: ['저렴한', '노트북을', '사고 싶습니다'],
+          ko: '저렴한 컴퓨터(PC)를 사고 싶습니다.',
+          koTokens: ['저렴한', '컴퓨터를', '사고 싶습니다'],
           blank: {
             before: '',
             after: 'パソコンを買いたいです。',
@@ -1615,7 +1617,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u6-s3',
           target: 'スポーツの中でサッカーがいちばん好きです。',
-          reading: 'すぽーつの なかで さっかーが いちばん すきです。',
+          reading: 'スポーツの なかで サッカーが いちばん すきです。',
           romaji: 'supootsu no naka de sakkaa ga ichiban suki desu',
           tokens: ['スポーツ', 'の中で', 'サッカー', 'が', 'いちばん', '好きです'],
           ko: '스포츠 중에서 축구를 가장 좋아합니다.',
@@ -1681,7 +1683,7 @@ window.LingoApp.COURSES.ja = {
         {
           id: 'ja-u6-s6',
           target: '兄はピアノがとても上手です。',
-          reading: 'あには ぴあのが とても じょうずです。',
+          reading: 'あには ピアノが とても じょうずです。',
           romaji: 'ani wa piano ga totemo jouzu desu',
           tokens: ['兄', 'は', 'ピアノ', 'が', 'とても', '上手', 'です'],
           ko: '형은 피아노를 매우 잘 칩니다.',
@@ -2180,15 +2182,15 @@ window.LingoApp.COURSES.ja = {
         },
         {
           id: 'ja-u8-s8',
-          target: '問題が解決して、意味がよくわかりました。',
-          reading: 'もんだいが かいけつして、いみが よく わかりました。',
-          romaji: 'mondai ga kaiketsu shite imi ga yoku wakarimashita',
-          tokens: ['問題が', '解決して', '意味が', 'よく', 'わかりました'],
-          ko: '문제가 해결되어 의미를 잘 이해했습니다.',
-          koTokens: ['문제가', '해결되어', '의미를', '잘', '이해했습니다'],
+          target: 'やっと問題が解決して、安心しました。',
+          reading: 'やっと もんだいが かいけつして、あんしんしました。',
+          romaji: 'yatto mondai ga kaiketsu shite anshin shimashita',
+          tokens: ['やっと', '問題が', '解決して', '安心しました'],
+          ko: '드디어 문제가 해결되어 안심했습니다.',
+          koTokens: ['드디어', '문제가', '해결되어', '안심했습니다'],
           blank: {
-            before: '問題が',
-            after: 'して、意味がよくわかりました。',
+            before: 'やっと問題が',
+            after: 'して、安心しました。',
             answer: '解決',
             answerReading: 'かいけつ',
             distractors: [

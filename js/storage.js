@@ -15,7 +15,8 @@ window.LingoApp.Storage = (function () {
   }
 
   function yesterdayStr() {
-    const d = new Date(Date.now() - 86400000);
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
@@ -34,7 +35,8 @@ window.LingoApp.Storage = (function () {
         darkMode: false,
         unlimitedHearts: false,
         unlockAll: false,
-        dailyGoal: 50
+        dailyGoal: 50,
+        resetAt: 0
       },
       stats: {
         totalXp: 0,
@@ -133,27 +135,7 @@ window.LingoApp.Storage = (function () {
   }
 
   function syncHeartsRegen() {
-    if (!state) return;
-    if (state.hearts.count >= state.hearts.max) {
-      state.hearts.count = state.hearts.max;
-      state.hearts.lastLossAt = null;
-      return;
-    }
-    if (!state.hearts.lastLossAt) {
-      state.hearts.lastLossAt = Date.now();
-      return;
-    }
-    const elapsed = Date.now() - state.hearts.lastLossAt;
-    const gained = Math.floor(elapsed / HEART_REGEN_MS);
-    if (gained > 0) {
-      state.hearts.count = Math.min(state.hearts.max, state.hearts.count + gained);
-      if (state.hearts.count >= state.hearts.max) {
-        state.hearts.lastLossAt = null;
-      } else {
-        state.hearts.lastLossAt += gained * HEART_REGEN_MS;
-      }
-      save();
-    }
+    // Retired: hearts restriction removed from active UI
   }
 
   function load() {
@@ -168,7 +150,6 @@ window.LingoApp.Storage = (function () {
     }
     state = mergeDeep(defaultState(), parsed);
     syncDailyRollover();
-    syncHeartsRegen();
     return state;
   }
 
@@ -180,7 +161,7 @@ window.LingoApp.Storage = (function () {
     writeRaw(JSON.stringify(state));
     if (onSaveListener && !(opts && opts.silent)) {
       try {
-        onSaveListener(state);
+        onSaveListener(state, opts || {});
       } catch (e) {}
     }
   }
@@ -192,8 +173,14 @@ window.LingoApp.Storage = (function () {
   function replaceState(nextObj, opts) {
     state = mergeDeep(defaultState(), nextObj);
     syncDailyRollover();
-    syncHeartsRegen();
     save({ silent: Boolean(opts && opts.silent), preserveTimestamp: true });
+    return state;
+  }
+
+  function clearLocalForSignOut() {
+    state = defaultState();
+    state.updatedAt = 0;
+    writeRaw(JSON.stringify(state));
     return state;
   }
 
@@ -216,7 +203,6 @@ window.LingoApp.Storage = (function () {
   function getState() {
     if (!state) load();
     syncDailyRollover();
-    syncHeartsRegen();
     return state;
   }
 
@@ -231,7 +217,7 @@ window.LingoApp.Storage = (function () {
   function setActiveTab(tab) {
     const s = getState();
     s.activeTab = tab;
-    save();
+    save({ silent: true, preserveTimestamp: true });
   }
 
   function updateSettings(partial) {
@@ -427,7 +413,7 @@ window.LingoApp.Storage = (function () {
     const s = getState();
     syncDailyRollover();
     if (!s.progress[courseId]) {
-      s.progress[courseId] = { completedLessons: {}, mastery: {}, writtenChars: {} };
+      s.progress[courseId] = { completedLessons: {}, mastery: {}, writtenChars: {}, composedSentences: {} };
     }
     if (!s.progress[courseId].writtenChars || typeof s.progress[courseId].writtenChars !== 'object') {
       s.progress[courseId].writtenChars = {};
@@ -499,7 +485,7 @@ window.LingoApp.Storage = (function () {
     };
     map[sentenceId] = entry;
 
-    if (result.passed) {
+    if (result.passed && !prev.passed) {
       const today = todayStr();
       const yesterday = yesterdayStr();
       const xp = 5;
@@ -567,7 +553,9 @@ window.LingoApp.Storage = (function () {
 
     const pack = window.LingoApp.VOCAB_PACKS && window.LingoApp.VOCAB_PACKS[courseId];
     if (Array.isArray(pack) && pack.length > 0) {
-      return pack.map(function (v) {
+      const seenTexts = {};
+      const list = pack.map(function (v) {
+        seenTexts[v.text] = true;
         const sec = sectionMap[v.sectionId] || {};
         return Object.assign({}, v, {
           sectionLevel: sec.level || '',
@@ -575,6 +563,24 @@ window.LingoApp.Storage = (function () {
           sectionTitle: sec.title || ''
         });
       });
+      course.units.forEach(function (u) {
+        const sec = sectionMap[u.sectionId] || {};
+        u.vocab.forEach(function (v) {
+          if (!seenTexts[v.text]) {
+            seenTexts[v.text] = true;
+            list.push(Object.assign({
+              unitId: u.id,
+              unitNum: u.number,
+              unitTitle: u.title,
+              sectionId: u.sectionId,
+              sectionLevel: sec.level || '',
+              sectionColor: sec.color || 'var(--accent)',
+              sectionTitle: sec.title || ''
+            }, v));
+          }
+        });
+      });
+      return list;
     }
 
     const list = [];
@@ -644,14 +650,15 @@ window.LingoApp.Storage = (function () {
     const parsed = JSON.parse(str);
     state = mergeDeep(defaultState(), parsed);
     syncDailyRollover();
-    syncHeartsRegen();
-    save();
+    state.settings.resetAt = Date.now();
+    save({ forceOverwrite: true });
     return state;
   }
 
   function resetAll() {
     state = defaultState();
-    save();
+    state.settings.resetAt = Date.now();
+    save({ forceOverwrite: true });
     return state;
   }
 
@@ -660,6 +667,7 @@ window.LingoApp.Storage = (function () {
     save: save,
     setOnSave: setOnSave,
     replaceState: replaceState,
+    clearLocalForSignOut: clearLocalForSignOut,
     hasMeaningfulProgress: hasMeaningfulProgress,
     getState: getState,
     setActiveCourse: setActiveCourse,
