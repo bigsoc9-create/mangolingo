@@ -95,6 +95,28 @@ window.LingoApp.Cloud = (function () {
     return out;
   }
 
+  function mergeWrittenChars(aMap, bMap) {
+    const out = {};
+    const keys = Object.keys(aMap || {}).concat(Object.keys(bMap || {}));
+    keys.forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(out, k)) return;
+      const a = aMap && aMap[k];
+      const b = bMap && bMap[k];
+      if (a && !b) {
+        out[k] = clone(a);
+      } else if (!a && b) {
+        out[k] = clone(b);
+      } else if (a && b) {
+        out[k] = {
+          count: Math.max(a.count || 0, b.count || 0),
+          bestScore: Math.max(a.bestScore || 0, b.bestScore || 0),
+          lastAt: Math.max(a.lastAt || 0, b.lastAt || 0)
+        };
+      }
+    });
+    return out;
+  }
+
   function mergeExamHistory(aMap, bMap) {
     const out = {};
     const keys = Object.keys(aMap || {}).concat(Object.keys(bMap || {}));
@@ -201,11 +223,13 @@ window.LingoApp.Cloud = (function () {
       progress: {
         zh: {
           completedLessons: mergeCompletedLessons(aProg.zh && aProg.zh.completedLessons, bProg.zh && bProg.zh.completedLessons),
-          mastery: mergeMastery(aProg.zh && aProg.zh.mastery, bProg.zh && bProg.zh.mastery)
+          mastery: mergeMastery(aProg.zh && aProg.zh.mastery, bProg.zh && bProg.zh.mastery),
+          writtenChars: mergeWrittenChars(aProg.zh && aProg.zh.writtenChars, bProg.zh && bProg.zh.writtenChars)
         },
         ja: {
           completedLessons: mergeCompletedLessons(aProg.ja && aProg.ja.completedLessons, bProg.ja && bProg.ja.completedLessons),
-          mastery: mergeMastery(aProg.ja && aProg.ja.mastery, bProg.ja && bProg.ja.mastery)
+          mastery: mergeMastery(aProg.ja && aProg.ja.mastery, bProg.ja && bProg.ja.mastery),
+          writtenChars: mergeWrittenChars(aProg.ja && aProg.ja.writtenChars, bProg.ja && bProg.ja.writtenChars)
         }
       },
       examHistory: mergeExamHistory(a.examHistory, b.examHistory)

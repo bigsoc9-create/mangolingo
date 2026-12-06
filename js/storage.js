@@ -51,8 +51,8 @@ window.LingoApp.Storage = (function () {
         lastLossAt: null
       },
       progress: {
-        zh: { completedLessons: {}, mastery: {} },
-        ja: { completedLessons: {}, mastery: {} }
+        zh: { completedLessons: {}, mastery: {}, writtenChars: {} },
+        ja: { completedLessons: {}, mastery: {}, writtenChars: {} }
       },
       examHistory: {}
     };
@@ -81,6 +81,7 @@ window.LingoApp.Storage = (function () {
         if (saved.progress[cid]) {
           out.progress[cid].completedLessons = saved.progress[cid].completedLessons || {};
           out.progress[cid].mastery = saved.progress[cid].mastery || {};
+          out.progress[cid].writtenChars = saved.progress[cid].writtenChars || {};
         }
       });
     }
@@ -204,7 +205,9 @@ window.LingoApp.Storage = (function () {
     return ['zh', 'ja'].some(function (cid) {
       const p = prog[cid];
       if (!p) return false;
-      return Object.keys(p.completedLessons || {}).length > 0 || Object.keys(p.mastery || {}).length > 0;
+      return Object.keys(p.completedLessons || {}).length > 0 ||
+        Object.keys(p.mastery || {}).length > 0 ||
+        Object.keys(p.writtenChars || {}).length > 0;
     });
   }
 
@@ -413,6 +416,52 @@ window.LingoApp.Storage = (function () {
     return out;
   }
 
+  function recordWritingPractice(courseId, ch, score) {
+    if (!ch || !courseId) return null;
+    const s = getState();
+    syncDailyRollover();
+    if (!s.progress[courseId]) {
+      s.progress[courseId] = { completedLessons: {}, mastery: {}, writtenChars: {} };
+    }
+    if (!s.progress[courseId].writtenChars || typeof s.progress[courseId].writtenChars !== 'object') {
+      s.progress[courseId].writtenChars = {};
+    }
+    const map = s.progress[courseId].writtenChars;
+    const prev = map[ch] || { count: 0, bestScore: 0, lastAt: 0 };
+    const cleanScore = Math.max(0, Math.min(100, Math.round(score || 0)));
+    const entry = {
+      count: (prev.count || 0) + 1,
+      bestScore: Math.max(prev.bestScore || 0, cleanScore),
+      lastAt: Date.now()
+    };
+    map[ch] = entry;
+
+    if (cleanScore >= 65) {
+      const today = todayStr();
+      const yesterday = yesterdayStr();
+      const xp = 5;
+      s.stats.totalXp += xp;
+      s.stats.dailyXp += xp;
+      s.stats.history[today] = (s.stats.history[today] || 0) + xp;
+      if (s.stats.lastStudyDate === today) {
+        if (s.stats.streak === 0) s.stats.streak = 1;
+      } else if (s.stats.lastStudyDate === yesterday) {
+        s.stats.streak += 1;
+      } else {
+        s.stats.streak = 1;
+      }
+      s.stats.lastStudyDate = today;
+    }
+
+    save();
+    return entry;
+  }
+
+  function getWrittenChars(courseId) {
+    const s = getState();
+    return (s.progress[courseId] && s.progress[courseId].writtenChars) || {};
+  }
+
   function consumeHeart() {
     const s = getState();
     if (s.settings.unlimitedHearts) return s.hearts.count;
@@ -529,6 +578,8 @@ window.LingoApp.Storage = (function () {
     recordLessonResult: recordLessonResult,
     recordExamResult: recordExamResult,
     getExamHistory: getExamHistory,
+    recordWritingPractice: recordWritingPractice,
+    getWrittenChars: getWrittenChars,
     consumeHeart: consumeHeart,
     refillHearts: refillHearts,
     syncHeartsRegen: syncHeartsRegen,

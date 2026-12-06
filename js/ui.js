@@ -6,6 +6,7 @@ window.LingoApp.UI = (function () {
   const Audio = window.LingoApp.Audio;
   const Cloud = window.LingoApp.Cloud;
   const Exam = window.LingoApp.Exam;
+  const Writing = window.LingoApp.Writing;
 
   function svgIcon(paths) {
     return '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
@@ -31,13 +32,21 @@ window.LingoApp.UI = (function () {
     clipboard: svgIcon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>'),
     chevronLeft: svgIcon('<polyline points="15 18 9 12 15 6"/>'),
     chevronRight: svgIcon('<polyline points="9 18 15 12 9 6"/>'),
+    pen: svgIcon('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+    undo: svgIcon('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'),
+    trash: svgIcon('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
+    play: svgIcon('<polygon points="5 3 19 12 5 21 5 3"/>'),
     google: '<svg class="ui-icon google-g-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.3-2.04 3l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.46 0-.72-.06-1.41-.19-2.08H12z"/><path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.46l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22z"/><path fill="#4A90E2" d="M6.3 13.76a6.03 6.03 0 0 1 0-3.52V7.6H2.9a10 10 0 0 0 0 8.8l3.4-2.64z"/><path fill="#FBBC05" d="M12 6.04c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.6l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2z"/></svg>'
   };
 
   let sectionFilter = 'all';
   let examFilter = 'all';
   let examReadingOverride = null; // null (default per exam) | true | false
-  let charSubTab = 'primary'; // primary | secondary | quiz
+  let charSubTab = 'primary'; // primary | secondary | quiz | writing
+  let writingFilter = { zh: 'all', ja: 'hiragana' };
+  let writingSelectedChar = { zh: null, ja: null };
+  let writingMode = 'stroke'; // stroke | canvas
+  let writingGuide = 'normal'; // normal | faint | blank
   let selectedKana = null;
   let dictSearch = '';
   let dictLevel = 'all';
@@ -556,8 +565,14 @@ window.LingoApp.UI = (function () {
         '<div class="subtabs">' +
           '<button class="subtab-btn ' + (charSubTab === 'primary' ? 'active' : '') + '" data-ctab="primary">성조 연습 (4성+경성)</button>' +
           '<button class="subtab-btn ' + (charSubTab === 'secondary' ? 'active' : '') + '" data-ctab="secondary">성모·운모표</button>' +
+          '<button class="subtab-btn ' + (charSubTab === 'writing' ? 'active' : '') + '" data-ctab="writing">한자 필기 연습</button>' +
           '<button class="subtab-btn ' + (charSubTab === 'quiz' ? 'active' : '') + '" data-ctab="quiz">성조 구별 퀴즈</button>' +
         '</div>';
+
+      if (charSubTab === 'writing') {
+        renderWritingStudio(view, course, html);
+        return;
+      }
 
       if (charSubTab === 'primary') {
         html += '<p class="side-subtext" style="margin-bottom:16px">중국어는 같은 발음이라도 <strong>성조(음의 높낮이)</strong>에 따라 뜻이 완전히 달라집니다. 아래 예시 버튼을 눌러 소리를 들어보세요!</p>';
@@ -629,8 +644,14 @@ window.LingoApp.UI = (function () {
       '<div class="subtabs">' +
         '<button class="subtab-btn ' + (charSubTab === 'primary' ? 'active' : '') + '" data-ctab="primary">あ 히라가나 (46자+탁음)</button>' +
         '<button class="subtab-btn ' + (charSubTab === 'secondary' ? 'active' : '') + '" data-ctab="secondary">ア 가타카나 (46자+탁음)</button>' +
+        '<button class="subtab-btn ' + (charSubTab === 'writing' ? 'active' : '') + '" data-ctab="writing">필기 연습</button>' +
         '<button class="subtab-btn ' + (charSubTab === 'quiz' ? 'active' : '') + '" data-ctab="quiz">가나 퀴즈</button>' +
       '</div>';
+
+    if (charSubTab === 'writing') {
+      renderWritingStudio(view, course, html);
+      return;
+    }
 
     if (charSubTab === 'quiz') {
       html +=
@@ -662,6 +683,7 @@ window.LingoApp.UI = (function () {
           '<div style="font-size:18px;font-weight:800">' + esc(activeChar.romaji) + ' · [' + esc(activeChar.ko) + ']</div>' +
           '<div style="font-size:13px;color:var(--text-muted);margin-top:4px">암기 팁: ' + esc(activeChar.mnemonic) + '</div>' +
         '</div>' +
+        '<button class="btn-secondary kana-write-jump-btn" id="kana-try-write-btn" type="button">' + ICONS.pen + ' 써보기</button>' +
         '<button class="audio-btn" data-speak="' + esc(activeChar.char) + '" aria-label="발음 듣기">' + ICONS.speaker + '</button>' +
       '</div>';
 
@@ -689,6 +711,259 @@ window.LingoApp.UI = (function () {
 
     view.innerHTML = html;
     wireCharacterListeners(view, course.ttsLang, 'ja', table);
+
+    const tryWriteBtn = document.getElementById('kana-try-write-btn');
+    if (tryWriteBtn) {
+      tryWriteBtn.addEventListener('click', function () {
+        writingFilter.ja = mode;
+        writingSelectedChar.ja = activeChar.char;
+        charSubTab = 'writing';
+        renderCharactersTab();
+      });
+    }
+  }
+
+  function renderWritingStudio(view, course, subtabsHtml) {
+    if (!Writing) return;
+    const s = Storage.getState();
+    const cid = s.activeCourse;
+    const filterVal = writingFilter[cid] || (cid === 'zh' ? 'all' : 'hiragana');
+    const bank = Writing.getCharacterBank(cid, filterVal);
+    const writtenMap = Storage.getWrittenChars(cid);
+
+    let activeItem = bank.find(function (x) { return x.char === writingSelectedChar[cid]; }) || bank[0] || null;
+    if (activeItem) writingSelectedChar[cid] = activeItem.char;
+
+    const activeIdx = activeItem ? bank.findIndex(function (x) { return x.char === activeItem.char; }) : 0;
+    const isStrokeCapable = Boolean(activeItem && (activeItem.kind === 'hanzi' || activeItem.kind === 'kanji') && Writing.hasStrokeEngine());
+    const effectiveMode = isStrokeCapable ? writingMode : 'canvas';
+
+    let doneCount = 0;
+    bank.forEach(function (it) {
+      if (writtenMap[it.char]) doneCount += 1;
+    });
+
+    const filterOptions = cid === 'zh'
+      ? [
+          { id: 'all', label: '전체 (' + Writing.getCharacterBank('zh', 'all').length + '자)' },
+          { id: 's1', label: 'HSK 1' },
+          { id: 's2', label: 'HSK 2' },
+          { id: 's3', label: 'HSK 3' }
+        ]
+      : [
+          { id: 'hiragana', label: '히라가나 (46자)' },
+          { id: 'katakana', label: '가타카나 (46자)' },
+          { id: 'kanji', label: '기초 한자 (' + Writing.getCharacterBank('ja', 'kanji').length + '자)' }
+        ];
+
+    let html = subtabsHtml +
+      '<div class="writing-toolbar">' +
+        '<div class="section-filter-bar" style="margin:0">' +
+          filterOptions.map(function (f) {
+            return '<button class="filter-pill ' + (filterVal === f.id ? 'active' : '') + '" data-wfilter="' + f.id + '" type="button">' + esc(f.label) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<span class="writing-progress-pill">연습 완료 ' + doneCount + ' / ' + bank.length + '</span>' +
+      '</div>';
+
+    if (!activeItem) {
+      view.innerHTML = html + '<div class="side-card">표시할 문자가 없습니다.</div>';
+      wireCharacterListeners(view, course.ttsLang, cid);
+      return;
+    }
+
+    const detailReading = activeItem.kind === 'kana'
+      ? (activeItem.romaji + ' · [' + activeItem.ko + ']')
+      : ((activeItem.word || '') + ' (' + (activeItem.reading || '') + ') · ' + (activeItem.ko || ''));
+    const detailSub = activeItem.kind === 'kana'
+      ? (activeItem.mnemonic ? '암기 팁: ' + activeItem.mnemonic : '')
+      : (activeItem.level || '');
+
+    const prevRecord = writtenMap[activeItem.char];
+
+    html +=
+      '<div class="writing-studio-layout">' +
+        '<div class="writing-pad-card">' +
+          '<div class="writing-char-header">' +
+            '<div class="writing-char-badge">' + esc(activeItem.char) + '</div>' +
+            '<div class="writing-char-meta">' +
+              '<div class="writing-char-reading">' + esc(detailReading) + '</div>' +
+              '<div class="writing-char-sub">' + esc(detailSub) + (prevRecord ? (' · 최고 ' + prevRecord.bestScore + '점 (' + prevRecord.count + '회)') : '') + '</div>' +
+            '</div>' +
+            '<button class="audio-btn" id="writing-speak-btn" type="button" aria-label="발음 듣기">' + ICONS.speaker + '</button>' +
+          '</div>' +
+
+          '<div class="writing-controls-row">' +
+            (isStrokeCapable
+              ? '<div class="writing-seg">' +
+                  '<button class="writing-seg-btn ' + (effectiveMode === 'stroke' ? 'active' : '') + '" data-wmode="stroke" type="button">획순 퀴즈</button>' +
+                  '<button class="writing-seg-btn ' + (effectiveMode === 'canvas' ? 'active' : '') + '" data-wmode="canvas" type="button">자유 필기</button>' +
+                '</div>'
+              : '<span class="writing-mode-chip">자유 필기 · 모양 채점</span>') +
+            '<div class="writing-seg">' +
+              '<button class="writing-seg-btn ' + (writingGuide === 'normal' ? 'active' : '') + '" data-wguide="normal" type="button">따라 쓰기</button>' +
+              '<button class="writing-seg-btn ' + (writingGuide === 'faint' ? 'active' : '') + '" data-wguide="faint" type="button">흐리게</button>' +
+              '<button class="writing-seg-btn ' + (writingGuide === 'blank' ? 'active' : '') + '" data-wguide="blank" type="button">' + (activeItem.kind === 'kana' ? '백지 테스트' : '백지') + '</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div id="writing-stage" class="writing-stage-wrap"></div>' +
+          '<div id="writing-feedback" class="writing-feedback-bar">가이드 선 위에 손가락이나 마우스로 직접 써보세요.</div>' +
+
+          '<div class="writing-actions-row">' +
+            (effectiveMode === 'stroke'
+              ? '<button class="btn-secondary" id="writing-animate-btn" type="button">' + ICONS.play + ' 획순 보기</button>' +
+                '<button class="btn-secondary" id="writing-reset-btn" type="button">' + ICONS.refresh + ' 다시 쓰기</button>'
+              : '<button class="btn-secondary" id="writing-undo-btn" type="button">' + ICONS.undo + ' 되돌리기</button>' +
+                '<button class="btn-secondary" id="writing-clear-btn" type="button">' + ICONS.trash + ' 지우기</button>' +
+                '<button class="btn-primary" id="writing-eval-btn" type="button">채점하기</button>') +
+            '<button class="btn-secondary" id="writing-next-btn" type="button">다음 글자 ' + ICONS.chevronRight + '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="writing-picker-card">' +
+          '<div class="writing-picker-head">' +
+            '<strong>글자 선택</strong>' +
+            '<span>' + doneCount + ' / ' + bank.length + ' 완료</span>' +
+          '</div>' +
+          '<div class="writing-picker-grid">' +
+            bank.map(function (it) {
+              const isAct = it.char === activeItem.char;
+              const isDone = Boolean(writtenMap[it.char]);
+              return '<button class="writing-char-chip ' + (isAct ? 'active' : '') + ' ' + (isDone ? 'done' : '') + '" data-wchar="' + esc(it.char) + '" type="button" title="' + esc(it.reading || it.romaji || '') + '">' +
+                esc(it.char) +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    view.innerHTML = html;
+    wireCharacterListeners(view, course.ttsLang, cid);
+
+    const feedbackEl = document.getElementById('writing-feedback');
+    const stageEl = document.getElementById('writing-stage');
+    const speakTarget = activeItem.kind === 'kana' ? activeItem.char : (activeItem.word || activeItem.char);
+
+    const ctrl = Writing.mount(stageEl, {
+      char: activeItem.char,
+      kind: activeItem.kind,
+      mode: effectiveMode,
+      guideLevel: writingGuide,
+      darkMode: Boolean(s.settings.darkMode),
+      onStatus: function (msg) {
+        if (feedbackEl) {
+          feedbackEl.className = 'writing-feedback-bar';
+          feedbackEl.textContent = msg;
+        }
+      },
+      onComplete: function (res) {
+        const entry = Storage.recordWritingPractice(cid, activeItem.char, res.score);
+        if (res.score >= 65) Audio.playCorrect();
+        else Audio.playWrong();
+
+        if (feedbackEl) {
+          feedbackEl.className = 'writing-feedback-bar ' + (res.score >= 65 ? 'pass' : 'retry');
+          if (res.mode === 'stroke') {
+            feedbackEl.textContent = '획순 완주! ' + res.score + '점 (실수 ' + res.mistakes + '회) · +5 XP 저장됨';
+          } else if (res.score >= 65) {
+            feedbackEl.textContent = '잘 썼습니다! ' + res.score + '점 (최고 ' + (entry ? entry.bestScore : res.score) + '점) · +5 XP 저장됨';
+          } else {
+            feedbackEl.textContent = res.score + '점 · 가이드 모양과 비교해서 조금 더 닮게 다시 써보세요.';
+          }
+        }
+        renderHeaderAndNav();
+        const chip = view.querySelector('.writing-char-chip[data-wchar="' + activeItem.char.replace(/"/g, '\\"') + '"]');
+        if (chip && res.score >= 65) chip.classList.add('done');
+      },
+      onFallbackCanvas: function () {
+        writingMode = 'canvas';
+        renderWritingStudio(view, course, subtabsHtml);
+        showToast('획순 데이터를 불러오지 못해 자유 필기 모드로 전환했습니다.');
+      }
+    });
+
+    const spBtn = document.getElementById('writing-speak-btn');
+    if (spBtn) {
+      spBtn.addEventListener('click', function () {
+        Audio.speak(speakTarget, course.ttsLang, false);
+      });
+    }
+
+    const animBtn = document.getElementById('writing-animate-btn');
+    if (animBtn && ctrl && ctrl.animate) {
+      animBtn.addEventListener('click', function () { ctrl.animate(); });
+    }
+    const resetBtn = document.getElementById('writing-reset-btn');
+    if (resetBtn && ctrl && ctrl.reset) {
+      resetBtn.addEventListener('click', function () { ctrl.reset(); });
+    }
+    const undoBtn = document.getElementById('writing-undo-btn');
+    if (undoBtn && ctrl && ctrl.undo) {
+      undoBtn.addEventListener('click', function () { ctrl.undo(); });
+    }
+    const clearBtn = document.getElementById('writing-clear-btn');
+    if (clearBtn && ctrl && ctrl.clear) {
+      clearBtn.addEventListener('click', function () { ctrl.clear(); });
+    }
+    const evalBtn = document.getElementById('writing-eval-btn');
+    if (evalBtn && ctrl && ctrl.evaluate) {
+      evalBtn.addEventListener('click', function () {
+        const res = ctrl.evaluate();
+        if (res && res.empty && feedbackEl) {
+          feedbackEl.className = 'writing-feedback-bar retry';
+          feedbackEl.textContent = '먼저 글자를 쓴 다음 채점하기를 눌러주세요.';
+        }
+      });
+    }
+
+    const nextBtn = document.getElementById('writing-next-btn');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        const nextItem = bank[(activeIdx + 1) % bank.length];
+        if (nextItem) {
+          writingSelectedChar[cid] = nextItem.char;
+          renderCharactersTab();
+        }
+      });
+    }
+
+    view.querySelectorAll('[data-wfilter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        writingFilter[cid] = btn.dataset.wfilter;
+        writingSelectedChar[cid] = null;
+        renderCharactersTab();
+      });
+    });
+
+    view.querySelectorAll('[data-wmode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        writingMode = btn.dataset.wmode;
+        renderCharactersTab();
+      });
+    });
+
+    view.querySelectorAll('[data-wguide]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        writingGuide = btn.dataset.wguide;
+        if (ctrl && ctrl.setGuideLevel) {
+          ctrl.setGuideLevel(writingGuide);
+          view.querySelectorAll('[data-wguide]').forEach(function (b) {
+            b.classList.toggle('active', b.dataset.wguide === writingGuide);
+          });
+          if (ctrl.kind === 'stroke') {
+            renderCharactersTab();
+          }
+        }
+      });
+    });
+
+    view.querySelectorAll('.writing-char-chip[data-wchar]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        writingSelectedChar[cid] = btn.dataset.wchar;
+        renderCharactersTab();
+      });
+    });
   }
 
   function wireCharacterListeners(view, ttsLang, courseId, kanaTable) {
@@ -2371,6 +2646,7 @@ window.LingoApp.UI = (function () {
   }
 
   function renderMainView() {
+    if (Writing) Writing.destroy();
     const tab = Storage.getState().activeTab;
     if (tab === 'learn') renderLearnTab();
     else if (tab === 'characters') renderCharactersTab();
