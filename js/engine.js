@@ -33,11 +33,25 @@ window.LingoApp.Engine = (function () {
     const course = getCourse(courseId);
     if (!course) return [];
     const list = [];
+    const seenIds = {};
+    const seenTexts = {};
     course.units.forEach(function (u) {
       u.vocab.forEach(function (v) {
+        seenIds[v.id] = true;
+        seenTexts[v.text] = true;
         list.push(Object.assign({ unitId: u.id, unitNumber: u.number, sectionId: u.sectionId }, v));
       });
     });
+    const pack = window.LingoApp.VOCAB_PACKS && window.LingoApp.VOCAB_PACKS[courseId];
+    if (Array.isArray(pack)) {
+      pack.forEach(function (v) {
+        if (!seenIds[v.id] && !seenTexts[v.text]) {
+          seenIds[v.id] = true;
+          seenTexts[v.text] = true;
+          list.push(Object.assign({ unitNumber: v.unitNum || null }, v));
+        }
+      });
+    }
     return list;
   }
 
@@ -158,10 +172,28 @@ window.LingoApp.Engine = (function () {
     };
   }
 
+  function pickDistinctVocab(poolVocab, count, excludeItem) {
+    const seenText = {};
+    const seenKo = {};
+    if (excludeItem) {
+      seenText[excludeItem.text] = true;
+      seenKo[excludeItem.ko] = true;
+    }
+    const chosen = [];
+    const candidates = shuffle(poolVocab);
+    for (let i = 0; i < candidates.length && chosen.length < count; i++) {
+      const v = candidates[i];
+      if (!v || seenText[v.text] || seenKo[v.ko]) continue;
+      if (excludeItem && v.id === excludeItem.id) continue;
+      seenText[v.text] = true;
+      seenKo[v.ko] = true;
+      chosen.push(v);
+    }
+    return chosen;
+  }
+
   function makeVocabChoice(vocab, poolVocab, direction) {
-    const distractors = pickRandom(poolVocab, 3, function (v) {
-      return v.id === vocab.id || v.text === vocab.text || v.ko === vocab.ko;
-    });
+    const distractors = pickDistinctVocab(poolVocab, 3, vocab);
     if (direction === 'koToTarget') {
       const choices = shuffle([vocab].concat(distractors)).map(function (v) {
         return {
@@ -210,9 +242,7 @@ window.LingoApp.Engine = (function () {
   }
 
   function makeListenSelectVocab(vocab, poolVocab) {
-    const distractors = pickRandom(poolVocab, 3, function (v) {
-      return v.id === vocab.id || v.text === vocab.text || v.ko === vocab.ko;
-    });
+    const distractors = pickDistinctVocab(poolVocab, 3, vocab);
     const choices = shuffle([vocab].concat(distractors)).map(function (v) {
       return {
         id: v.id,
@@ -828,6 +858,81 @@ window.LingoApp.Engine = (function () {
     };
   }
 
+  function generateVocabDrill(courseId, sectionId) {
+    const Storage = window.LingoApp.Storage;
+    const course = getCourse(courseId);
+    const allDict = Storage && Storage.getCourseDictionary
+      ? Storage.getCourseDictionary(courseId)
+      : getAllVocab(courseId);
+    const filtered = (sectionId && sectionId !== 'all')
+      ? allDict.filter(function (v) { return v.sectionId === sectionId; })
+      : allDict.slice();
+
+    const pool = filtered.length >= 6 ? filtered : allDict;
+    const state = Storage ? Storage.getState() : null;
+    const masteryMap = (state && state.progress && state.progress[courseId] && state.progress[courseId].mastery) || {};
+
+    const reviewBucket = [];
+    const unseenBucket = [];
+    const learningBucket = [];
+    const masteredBucket = [];
+    filtered.forEach(function (v) {
+      const m = masteryMap[v.id];
+      if (!m) unseenBucket.push(v);
+      else if (m.wrong > 0 && m.box < 2) reviewBucket.push(v);
+      else if (m.box < 2) learningBucket.push(v);
+      else masteredBucket.push(v);
+    });
+
+    const prioritized = shuffle(reviewBucket)
+      .concat(shuffle(unseenBucket))
+      .concat(shuffle(learningBucket))
+      .concat(shuffle(masteredBucket));
+
+    const targets = [];
+    const seenPick = {};
+    for (let i = 0; i < prioritized.length && targets.length < 10; i++) {
+      const v = prioritized[i];
+      if (!seenPick[v.id]) {
+        seenPick[v.id] = true;
+        targets.push(v);
+      }
+    }
+    for (let i = 0; targets.length < 10 && pool.length > 0; i++) {
+      targets.push(pool[i % pool.length]);
+    }
+
+    const matchItems = pickDistinctVocab(pool, 4, null);
+    const questions = [
+      makeVocabChoice(targets[0], pool, 'targetToKo'),
+      makeVocabChoice(targets[1], pool, 'koToTarget'),
+      makeListenSelectVocab(targets[2], pool),
+      makeVocabChoice(targets[3], pool, 'targetToKo'),
+      makeVocabChoice(targets[4], pool, 'koToTarget'),
+      makeListenSelectVocab(targets[5], pool),
+      makeMatchPairs(matchItems),
+      makeVocabChoice(targets[7], pool, 'koToTarget'),
+      makeTypeReading(courseId, targets[8]),
+      makeTypeReading(courseId, targets[9])
+    ];
+
+    const secObj = (course && sectionId && sectionId !== 'all')
+      ? course.sections.find(function (s) { return s.id === sectionId; })
+      : null;
+    const levelTitle = secObj ? secObj.level : (course ? course.name + ' 전 급수' : '어휘');
+
+    return {
+      id: null,
+      mode: 'vocab_drill',
+      courseId: courseId,
+      title: levelTitle + ' 어휘 집중 퀴즈',
+      subtitle: '공식 급수별 필수 어휘 10문제를 집중 훈련해요',
+      xpReward: 20,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
   return {
     LESSON_META: LESSON_META,
     generateLesson: generateLesson,
@@ -836,6 +941,7 @@ window.LingoApp.Engine = (function () {
     generateListeningDrill: generateListeningDrill,
     generateHeartRefillLesson: generateHeartRefillLesson,
     generateCharacterQuiz: generateCharacterQuiz,
+    generateVocabDrill: generateVocabDrill,
     gradeTypingAnswer: gradeTypingAnswer,
     stripToneMarks: stripToneMarks,
     resolveTokenReading: resolveTokenReading

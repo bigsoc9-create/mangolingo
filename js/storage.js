@@ -502,6 +502,44 @@ window.LingoApp.Storage = (function () {
       });
   }
 
+  function getCourseDictionary(courseId) {
+    const course = window.LingoApp.COURSES && window.LingoApp.COURSES[courseId];
+    if (!course) return [];
+    const sectionMap = {};
+    course.sections.forEach(function (sec) {
+      sectionMap[sec.id] = sec;
+    });
+
+    const pack = window.LingoApp.VOCAB_PACKS && window.LingoApp.VOCAB_PACKS[courseId];
+    if (Array.isArray(pack) && pack.length > 0) {
+      return pack.map(function (v) {
+        const sec = sectionMap[v.sectionId] || {};
+        return Object.assign({}, v, {
+          sectionLevel: sec.level || '',
+          sectionColor: sec.color || 'var(--accent)',
+          sectionTitle: sec.title || ''
+        });
+      });
+    }
+
+    const list = [];
+    course.units.forEach(function (u) {
+      const sec = sectionMap[u.sectionId] || {};
+      u.vocab.forEach(function (v) {
+        list.push(Object.assign({
+          unitId: u.id,
+          unitNum: u.number,
+          unitTitle: u.title,
+          sectionId: u.sectionId,
+          sectionLevel: sec.level || '',
+          sectionColor: sec.color || 'var(--accent)',
+          sectionTitle: sec.title || ''
+        }, v));
+      });
+    });
+    return list;
+  }
+
   function getCourseStats(courseId) {
     const s = getState();
     const course = window.LingoApp.COURSES && window.LingoApp.COURSES[courseId];
@@ -525,11 +563,12 @@ window.LingoApp.Storage = (function () {
             if (sectionProgress[unit.sectionId]) sectionProgress[unit.sectionId].done += 1;
           }
         }
-        unit.vocab.forEach(function (v) {
-          totalVocab += 1;
-          const m = prog.mastery[v.id];
-          if (m && m.correct > 0) masteredVocab += 1;
-        });
+      });
+      const dictItems = getCourseDictionary(courseId);
+      totalVocab = dictItems.length;
+      dictItems.forEach(function (v) {
+        const m = prog.mastery[v.id];
+        if (m && m.correct > 0) masteredVocab += 1;
       });
     }
 
@@ -584,6 +623,7 @@ window.LingoApp.Storage = (function () {
     refillHearts: refillHearts,
     syncHeartsRegen: syncHeartsRegen,
     getMistakeItems: getMistakeItems,
+    getCourseDictionary: getCourseDictionary,
     getCourseStats: getCourseStats,
     exportJSON: exportJSON,
     importJSON: importJSON,

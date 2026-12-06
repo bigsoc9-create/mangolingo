@@ -11,10 +11,12 @@ window.LingoApp.Writing = (function () {
     if (courseId === 'zh') {
       const c = courses.zh;
       if (!c) return [];
+      const sectionMap = {};
+      c.sections.forEach(function (s) { sectionMap[s.id] = s; });
       const seen = {};
       const all = [];
       c.units.forEach(function (u) {
-        const sec = c.sections.find(function (s) { return s.id === u.sectionId; });
+        const sec = sectionMap[u.sectionId];
         const level = sec ? sec.level : '';
         u.vocab.forEach(function (v) {
           for (let i = 0; i < v.text.length; i++) {
@@ -34,6 +36,28 @@ window.LingoApp.Writing = (function () {
           }
         });
       });
+      const pack = window.LingoApp.VOCAB_PACKS && window.LingoApp.VOCAB_PACKS.zh;
+      if (Array.isArray(pack)) {
+        pack.forEach(function (v) {
+          const sec = sectionMap[v.sectionId];
+          const level = sec ? sec.level : '';
+          for (let i = 0; i < v.text.length; i++) {
+            const ch = v.text[i];
+            if (HAN_RE.test(ch) && !seen[ch]) {
+              seen[ch] = true;
+              all.push({
+                char: ch,
+                sectionId: v.sectionId,
+                level: level,
+                word: v.text,
+                reading: v.reading,
+                ko: v.ko,
+                kind: 'hanzi'
+              });
+            }
+          }
+        });
+      }
       if (!filter || filter === 'all') return all;
       return all.filter(function (item) { return item.sectionId === filter; });
     }

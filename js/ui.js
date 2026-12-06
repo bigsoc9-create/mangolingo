@@ -51,6 +51,7 @@ window.LingoApp.UI = (function () {
   let dictSearch = '';
   let dictLevel = 'all';
   let dictUnit = 'all';
+  let dictStatus = 'all'; // all | unmastered | review | mastered
   let dictMode = 'list'; // list | flashcard
   let flashIndex = 0;
   let flashFlipped = false;
@@ -446,6 +447,7 @@ window.LingoApp.UI = (function () {
           sectionFilter = 'all';
           dictLevel = 'all';
           dictUnit = 'all';
+          dictStatus = 'all';
           flashIndex = 0;
           flashFlipped = false;
           renderAll();
@@ -1082,32 +1084,21 @@ window.LingoApp.UI = (function () {
       dictUnit = 'all';
     }
 
-    const allItems = [];
+    const allItems = Storage.getCourseDictionary(s.activeCourse);
     const secStats = {};
     course.sections.forEach(function (sec) {
       secStats[sec.id] = { count: 0, mastered: 0, review: 0 };
     });
 
-    course.units.forEach(function (u) {
-      const sec = sectionMap[u.sectionId] || { level: '', color: 'var(--accent)', title: '' };
-      u.vocab.forEach(function (v) {
-        const m = masteryMap[v.id];
-        const isMastered = Boolean(m && m.box >= 2);
-        const isReview = !isMastered && Boolean(m && m.wrong > 0);
-        if (secStats[u.sectionId]) {
-          secStats[u.sectionId].count += 1;
-          if (isMastered) secStats[u.sectionId].mastered += 1;
-          if (isReview) secStats[u.sectionId].review += 1;
-        }
-        allItems.push(Object.assign({
-          unitId: u.id,
-          unitNum: u.number,
-          unitTitle: u.title,
-          sectionId: u.sectionId,
-          sectionLevel: sec.level,
-          sectionColor: sec.color
-        }, v));
-      });
+    allItems.forEach(function (v) {
+      const m = masteryMap[v.id];
+      const isMastered = Boolean(m && m.box >= 2);
+      const isReview = !isMastered && Boolean(m && m.wrong > 0);
+      if (secStats[v.sectionId]) {
+        secStats[v.sectionId].count += 1;
+        if (isMastered) secStats[v.sectionId].mastered += 1;
+        if (isReview) secStats[v.sectionId].review += 1;
+      }
     });
 
     const scopeItems = dictLevel === 'all'
@@ -1124,8 +1115,32 @@ window.LingoApp.UI = (function () {
     const scopePct = scopeItems.length ? Math.round((scopeMastered / scopeItems.length) * 100) : 0;
     const activeSec = dictLevel !== 'all' ? sectionMap[dictLevel] : null;
 
-    const filtered = scopeItems.filter(function (v) {
-      if (dictUnit !== 'all' && v.unitId !== dictUnit) return false;
+    let basePool = scopeItems;
+    if (dictUnit !== 'all') {
+      const targetUnit = course.units.find(function (u) { return u.id === dictUnit; });
+      if (targetUnit) {
+        const uSec = sectionMap[targetUnit.sectionId] || { level: '', color: 'var(--accent)', title: '' };
+        basePool = targetUnit.vocab.map(function (v) {
+          return Object.assign({
+            unitId: targetUnit.id,
+            unitNum: targetUnit.number,
+            unitTitle: targetUnit.title,
+            sectionId: targetUnit.sectionId,
+            sectionLevel: uSec.level,
+            sectionColor: uSec.color
+          }, v);
+        });
+      }
+    }
+
+    const filtered = basePool.filter(function (v) {
+      const m = masteryMap[v.id];
+      const isMastered = Boolean(m && m.box >= 2);
+      const isReview = !isMastered && Boolean(m && m.wrong > 0);
+      if (dictStatus === 'mastered' && !isMastered) return false;
+      if (dictStatus === 'review' && !isReview) return false;
+      if (dictStatus === 'unmastered' && isMastered) return false;
+
       if (dictSearch.trim()) {
         const q = dictSearch.trim().toLowerCase();
         return (
@@ -1162,6 +1177,7 @@ window.LingoApp.UI = (function () {
     });
     html += '</div>';
 
+    const drillLabel = (activeSec ? esc(activeSec.level) : '전 급수') + ' 어휘 10문제 퀴즈';
     html +=
       '<div class="dict-level-summary">' +
         '<div class="dict-level-summary-top">' +
@@ -1172,6 +1188,10 @@ window.LingoApp.UI = (function () {
           '</div>' +
         '</div>' +
         '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + scopePct + '%;background:' + (activeSec ? esc(activeSec.color) : 'var(--accent)') + '"></div></div>' +
+        '<div class="dict-level-summary-foot">' +
+          '<span class="dict-summary-hint">' + (s.activeCourse === 'zh' ? 'HSK 2.0 공식 급수 기준 600단어 수록' : '선택한 급수 필수 어휘 집중 연습') + '</span>' +
+          '<button type="button" class="btn-primary dict-drill-btn" id="dict-drill-btn">' + ICONS.bolt + ' <span>' + drillLabel + '</span></button>' +
+        '</div>' +
       '</div>';
 
     html +=
@@ -1193,7 +1213,15 @@ window.LingoApp.UI = (function () {
         html += '<option value="' + esc(u.id) + '" ' + (dictUnit === u.id ? 'selected' : '') + '>' + u.number + '단원: ' + esc(u.title) + '</option>';
       });
     }
-    html += '</select></div>';
+    html +=
+        '</select>' +
+        '<select id="dict-status-select" class="search-input" style="flex:0 0 auto;min-width:136px" aria-label="숙달 상태 필터">' +
+          '<option value="all" ' + (dictStatus === 'all' ? 'selected' : '') + '>전체 상태</option>' +
+          '<option value="unmastered" ' + (dictStatus === 'unmastered' ? 'selected' : '') + '>미숙달만</option>' +
+          '<option value="review" ' + (dictStatus === 'review' ? 'selected' : '') + '>복습 필요만</option>' +
+          '<option value="mastered" ' + (dictStatus === 'mastered' ? 'selected' : '') + '>숙달 완료만</option>' +
+        '</select>' +
+      '</div>';
 
     if (!filtered.length) {
       html += '<div class="side-card"><p style="margin:0;text-align:center">검색 조건에 맞는 단어가 없습니다.</p></div>';
@@ -1229,6 +1257,7 @@ window.LingoApp.UI = (function () {
             statusCls = 'review';
             statusLabel = '복습 필요';
           }
+          const originLabel = v.unitNum ? (v.unitNum + '단원') : '공식 필수';
           html +=
             '<div class="dict-item">' +
               '<div>' +
@@ -1236,7 +1265,7 @@ window.LingoApp.UI = (function () {
                 (s.settings.showReading ? '<span class="dict-reading">' + esc(v.reading) + '</span>' : '') +
                 (s.settings.showRomaji && v.romaji ? '<span class="dict-reading" style="color:var(--text-muted)">[' + esc(v.romaji) + ']</span>' : '') +
                 '</div>' +
-                '<div class="dict-ko">' + esc(v.ko) + ' · <small>' + v.unitNum + '단원</small> <span class="dict-status ' + statusCls + '">' + statusLabel + '</span></div>' +
+                '<div class="dict-ko">' + esc(v.ko) + ' · <small>' + esc(originLabel) + '</small> <span class="dict-status ' + statusCls + '">' + statusLabel + '</span></div>' +
               '</div>' +
               '<button class="audio-btn" style="width:42px;height:42px;font-size:18px" data-speak="' + esc(v.text) + '" aria-label="발음 듣기">' + ICONS.speaker + '</button>' +
             '</div>';
@@ -1247,12 +1276,13 @@ window.LingoApp.UI = (function () {
     } else {
       if (flashIndex >= filtered.length) flashIndex = 0;
       const card = filtered[flashIndex];
+      const cardOrigin = card.unitNum ? (card.unitNum + '단원') : '공식 필수';
       html +=
         '<div style="text-align:center;font-size:13px;color:var(--text-muted);font-weight:700">카드를 클릭하거나 Space 키를 눌러 뒤집기 (' + (flashIndex + 1) + ' / ' + filtered.length + ')</div>' +
         '<div class="flashcard-stage">' +
           '<div id="flashcard-inner" class="flashcard-inner ' + (flashFlipped ? 'flipped' : '') + '">' +
             '<div class="flashcard-face">' +
-              '<span class="q-badge">' + esc(card.sectionLevel) + ' · ' + card.unitNum + '단원 · ' + esc(card.pos) + '</span>' +
+              '<span class="q-badge">' + esc(card.sectionLevel) + ' · ' + esc(cardOrigin) + ' · ' + esc(card.pos) + '</span>' +
               '<div style="font-size:48px;font-weight:800;margin:8px 0">' + esc(card.text) + '</div>' +
               (s.settings.showReading ? '<div style="font-size:18px;color:var(--indigo);font-weight:700">' + esc(card.reading) + '</div>' : '') +
               '<button class="audio-btn" id="flash-speak-btn" style="margin-top:16px" aria-label="단어 듣기">' + ICONS.speaker + '</button>' +
@@ -1273,6 +1303,13 @@ window.LingoApp.UI = (function () {
 
     const view = document.getElementById('main-view');
     view.innerHTML = html;
+
+    const drillBtn = document.getElementById('dict-drill-btn');
+    if (drillBtn) {
+      drillBtn.addEventListener('click', function () {
+        startLesson(Engine.generateVocabDrill(s.activeCourse, dictLevel));
+      });
+    }
 
     view.querySelectorAll('.dict-level-tab[data-dlevel]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1301,6 +1338,15 @@ window.LingoApp.UI = (function () {
     if (unitSel) {
       unitSel.addEventListener('change', function () {
         dictUnit = unitSel.value;
+        flashIndex = 0;
+        flashFlipped = false;
+        renderDictionaryTab();
+      });
+    }
+    const statusSel = document.getElementById('dict-status-select');
+    if (statusSel) {
+      statusSel.addEventListener('change', function () {
+        dictStatus = statusSel.value;
         flashIndex = 0;
         flashFlipped = false;
         renderDictionaryTab();

@@ -286,17 +286,39 @@ window.LingoApp.Exam = (function () {
 
     const secVocab = [];
     const secSentences = [];
+    const secVocabTexts = {};
     secUnits.forEach(function (u) {
-      u.vocab.forEach(function (v) { secVocab.push(v); });
+      u.vocab.forEach(function (v) {
+        secVocab.push(v);
+        secVocabTexts[v.text] = true;
+      });
       u.sentences.forEach(function (s) { secSentences.push(s); });
     });
 
     const allVocab = [];
     const allSentences = [];
+    const allVocabTexts = {};
     course.units.forEach(function (u) {
-      u.vocab.forEach(function (v) { allVocab.push(v); });
+      u.vocab.forEach(function (v) {
+        allVocab.push(v);
+        allVocabTexts[v.text] = true;
+      });
       u.sentences.forEach(function (s) { allSentences.push(s); });
     });
+
+    const pack = window.LingoApp.VOCAB_PACKS && window.LingoApp.VOCAB_PACKS[courseId];
+    if (Array.isArray(pack)) {
+      pack.forEach(function (v) {
+        if (!allVocabTexts[v.text]) {
+          allVocabTexts[v.text] = true;
+          allVocab.push(v);
+        }
+        if (v.sectionId === spec.sectionId && !secVocabTexts[v.text]) {
+          secVocabTexts[v.text] = true;
+          secVocab.push(v);
+        }
+      });
+    }
 
     const orderedVocab = orderByParity(secVocab, spec.setIdx, rng);
     const orderedSentences = orderByParity(secSentences, spec.setIdx, rng);
