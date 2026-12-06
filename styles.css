@@ -9,8 +9,12 @@
   --text-muted: #766655;
 
   --accent: #EF7316;
+  --accent-strong: #C4560B;
+  --accent-strong-hover: #A94707;
   --accent-dark: #D45D09;
   --accent-soft: #FFF2DC;
+  --reading: #B4510A;
+  --focus: #1E5D8C;
 
   --mint: #249C6B;
   --mint-bright: #3EC287;
@@ -57,8 +61,12 @@ body.dark {
   --text-muted: #B3A28E;
 
   --accent: #FF8F2B;
+  --accent-strong: #C4560B;
+  --accent-strong-hover: #D96514;
   --accent-dark: #E87412;
   --accent-soft: #3B2814;
+  --reading: #FFB26B;
+  --focus: #7CC2F2;
 
   --mint: #3DC28B;
   --mint-bright: #45C88B;
@@ -92,6 +100,29 @@ body.dark {
 
 * {
   box-sizing: border-box;
+}
+
+:lang(zh-CN),
+[lang="zh-CN"] {
+  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Pretendard Variable", sans-serif;
+}
+
+:lang(ja),
+[lang="ja"] {
+  font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Pretendard Variable", sans-serif;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
 }
 
 html, body {
@@ -412,20 +443,20 @@ body.dark .top-header {
 
 /* ==================== BUTTONS (PILL CTA & CLEAN STUDIO) ==================== */
 .btn-primary {
-  background: linear-gradient(135deg, #FF932B 0%, #EF6A14 100%);
+  background: var(--accent-strong);
   color: #ffffff;
   font-weight: 800;
   font-size: 14px;
   padding: 12px 22px;
   border-radius: 999px;
-  border: 1px solid var(--accent-dark);
+  border: 1px solid var(--accent-strong-hover);
   box-shadow: var(--shadow-sm);
   transition: background 0.14s ease, box-shadow 0.14s ease, transform 0.08s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #F0821B 0%, #D45D09 100%);
-  box-shadow: 0 6px 18px rgba(239, 115, 22, 0.24);
+  background: var(--accent-strong-hover);
+  box-shadow: 0 6px 18px rgba(196, 86, 11, 0.24);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -1239,7 +1270,7 @@ body.dark .vocab-unit-card {
 
 .prompt-reading {
   font-size: 14px;
-  color: var(--accent);
+  color: var(--reading);
   font-weight: 700;
   margin-top: 4px;
 }
@@ -1254,7 +1285,7 @@ body.dark .vocab-unit-card {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #ffffff;
   font-size: 19px;
   display: inline-flex;
@@ -1265,7 +1296,7 @@ body.dark .vocab-unit-card {
 }
 
 .audio-btn:hover {
-  background: var(--accent-dark);
+  background: var(--accent-strong-hover);
 }
 
 .audio-btn:active {
@@ -1380,7 +1411,7 @@ body.dark .vocab-unit-card {
 }
 
 .choice-reading {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
   margin-top: 2px;
 }
@@ -1430,7 +1461,7 @@ body.dark .vocab-unit-card {
 
 .intro-vocab-reading {
   font-size: 14px;
-  color: var(--accent);
+  color: var(--reading);
   font-weight: 700;
   margin-top: 2px;
 }
@@ -1670,8 +1701,11 @@ body.dark .vocab-unit-card {
   border: 1px solid var(--border-strong);
   background: var(--bg);
   color: var(--text);
-  outline: none;
   transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.typing-input:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .typing-input:focus {
@@ -2151,7 +2185,7 @@ body.dark .vocab-unit-card {
 
 .dict-reading {
   font-size: 13px;
-  color: var(--accent);
+  color: var(--reading);
   font-weight: 700;
   margin-left: 8px;
 }
@@ -2664,8 +2698,8 @@ body.dark .vocab-unit-card {
 }
 
 .choice-card.selected .exam-choice-letter {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   color: #ffffff;
 }
 
@@ -3998,8 +4032,11 @@ body.dark .vocab-unit-card {
   font-size: 17px;
   font-weight: 700;
   line-height: 1.5;
-  outline: none;
   transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.compose-textarea:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .compose-textarea:focus {
@@ -4116,7 +4153,7 @@ body.dark .vocab-unit-card {
 .compose-model-reading {
   font-size: 13px;
   font-weight: 700;
-  color: var(--indigo);
+  color: var(--reading);
   margin-top: 2px;
 }
 

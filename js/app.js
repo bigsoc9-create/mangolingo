@@ -14,8 +14,7 @@ window.LingoApp = window.LingoApp || {};
     // Navigation clicks
     document.querySelectorAll('#desktop-nav .nav-item, #mobile-nav .bottom-nav-item').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        Storage.setActiveTab(btn.dataset.tab);
-        UI.renderAll();
+        UI.navigateToTab(btn.dataset.tab);
       });
     });
 
@@ -23,8 +22,7 @@ window.LingoApp = window.LingoApp || {};
     const brandBtn = document.getElementById('brand-home-btn');
     if (brandBtn) {
       brandBtn.addEventListener('click', function () {
-        Storage.setActiveTab('learn');
-        UI.renderAll();
+        UI.navigateToTab('learn');
       });
     }
 
@@ -40,8 +38,7 @@ window.LingoApp = window.LingoApp || {};
     if (headerAuthBtn) {
       headerAuthBtn.addEventListener('click', function () {
         if (Cloud && Cloud.getUser()) {
-          Storage.setActiveTab('profile');
-          UI.renderAll();
+          UI.navigateToTab('profile');
         } else {
           UI.triggerGoogleSignIn();
         }

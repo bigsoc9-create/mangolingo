@@ -200,7 +200,50 @@ window.LingoApp.Engine = (function () {
       .filter(Boolean);
   }
 
-  function pickDistinctVocab(poolVocab, count, excludeItem) {
+  function getScopedVocabPools(courseId, unit) {
+    const course = getCourse(courseId);
+    const allVocab = getAllVocab(courseId);
+    if (!course || !unit) return [allVocab];
+
+    const unitVocab = (unit.vocab || []).slice();
+    const units = course.units || [];
+    const unitIdx = units.findIndex(function (u) { return u.id === unit.id; });
+    const earlierInSection = [];
+    const sectionPool = [];
+    const seenSection = {};
+
+    units.forEach(function (u, idx) {
+      if (u.sectionId !== unit.sectionId) return;
+      (u.vocab || []).forEach(function (v) {
+        if (!seenSection[v.text]) {
+          seenSection[v.text] = true;
+          sectionPool.push(v);
+        }
+        if (unitIdx !== -1 && idx <= unitIdx) {
+          earlierInSection.push(v);
+        }
+      });
+    });
+
+    const pack = window.LingoApp.VOCAB_PACKS && window.LingoApp.VOCAB_PACKS[courseId];
+    if (Array.isArray(pack)) {
+      pack.forEach(function (v) {
+        if (v.level === unit.sectionId && !seenSection[v.text]) {
+          seenSection[v.text] = true;
+          sectionPool.push(v);
+        }
+      });
+    }
+
+    return [unitVocab, earlierInSection, sectionPool, allVocab].filter(function (arr) {
+      return arr && arr.length > 0;
+    });
+  }
+
+  function pickDistinctVocab(poolOrPools, count, excludeItem) {
+    const tiers = (Array.isArray(poolOrPools) && Array.isArray(poolOrPools[0]))
+      ? poolOrPools
+      : [poolOrPools || []];
     const seenText = {};
     const seenKo = {};
     const usedMeanings = {};
@@ -210,26 +253,34 @@ window.LingoApp.Engine = (function () {
       extractMeaningTokens(excludeItem.ko).forEach(function (tok) { usedMeanings[tok] = true; });
     }
     const chosen = [];
-    const candidates = shuffle(poolVocab);
-    for (let i = 0; i < candidates.length && chosen.length < count; i++) {
-      const v = candidates[i];
-      if (!v || seenText[v.text] || seenKo[v.ko]) continue;
-      if (excludeItem && v.id === excludeItem.id) continue;
-      const mTokens = extractMeaningTokens(v.ko);
-      if (mTokens.some(function (tok) { return usedMeanings[tok]; })) continue;
-      seenText[v.text] = true;
-      seenKo[v.ko] = true;
-      mTokens.forEach(function (tok) { usedMeanings[tok] = true; });
-      chosen.push(v);
-    }
-    if (chosen.length < count) {
+    const shuffledTiers = tiers.map(function (t) { return shuffle(t || []); });
+
+    for (let t = 0; t < shuffledTiers.length && chosen.length < count; t++) {
+      const candidates = shuffledTiers[t];
       for (let i = 0; i < candidates.length && chosen.length < count; i++) {
         const v = candidates[i];
         if (!v || seenText[v.text] || seenKo[v.ko]) continue;
         if (excludeItem && v.id === excludeItem.id) continue;
+        const mTokens = extractMeaningTokens(v.ko);
+        if (mTokens.some(function (tok) { return usedMeanings[tok]; })) continue;
         seenText[v.text] = true;
         seenKo[v.ko] = true;
+        mTokens.forEach(function (tok) { usedMeanings[tok] = true; });
         chosen.push(v);
+      }
+    }
+
+    if (chosen.length < count) {
+      for (let t = 0; t < shuffledTiers.length && chosen.length < count; t++) {
+        const candidates = shuffledTiers[t];
+        for (let i = 0; i < candidates.length && chosen.length < count; i++) {
+          const v = candidates[i];
+          if (!v || seenText[v.text] || seenKo[v.ko]) continue;
+          if (excludeItem && v.id === excludeItem.id) continue;
+          seenText[v.text] = true;
+          seenKo[v.ko] = true;
+          chosen.push(v);
+        }
       }
     }
     return chosen;
@@ -597,7 +648,7 @@ window.LingoApp.Engine = (function () {
   }
 
   function generateVocabUnitLesson(courseId, unit, lessonIndex) {
-    const allVocab = getAllVocab(courseId);
+    const scopedPools = getScopedVocabPools(courseId, unit);
     const allSentences = getAllSentences(courseId);
     const slice = getVocabUnitSlice(unit, lessonIndex);
     const safePool = slice.length ? slice : unit.vocab;
@@ -612,14 +663,14 @@ window.LingoApp.Engine = (function () {
     const questions = [];
 
     questions.push(makeVocabIntro(groupA, '필수 어휘 1/2'));
-    questions.push(makeVocabChoice(groupA[0], allVocab, 'targetToKo'));
-    questions.push(makeVocabChoice(groupA[1 % groupA.length], allVocab, 'targetToKo'));
-    questions.push(makeListenSelectVocab(groupA[2 % groupA.length], allVocab));
+    questions.push(makeVocabChoice(groupA[0], scopedPools, 'targetToKo'));
+    questions.push(makeVocabChoice(groupA[1 % groupA.length], scopedPools, 'targetToKo'));
+    questions.push(makeListenSelectVocab(groupA[2 % groupA.length], scopedPools));
 
     questions.push(makeVocabIntro(activeB, '필수 어휘 2/2'));
-    questions.push(makeVocabChoice(activeB[0], allVocab, 'koToTarget'));
-    questions.push(makeVocabChoice(activeB[1 % activeB.length], allVocab, 'koToTarget'));
-    questions.push(makeListenSelectVocab(activeB[2 % activeB.length], allVocab));
+    questions.push(makeVocabChoice(activeB[0], scopedPools, 'koToTarget'));
+    questions.push(makeVocabChoice(activeB[1 % activeB.length], scopedPools, 'koToTarget'));
+    questions.push(makeListenSelectVocab(activeB[2 % activeB.length], scopedPools));
 
     questions.push(makeMatchPairs(pickDistinctVocab(safePool, Math.min(4, safePool.length), null)));
     questions.push(makeTypeReading(courseId, groupA[groupA.length - 1]));
@@ -638,7 +689,7 @@ window.LingoApp.Engine = (function () {
     if (lessonIndex === 4 && unit.vocab.length > safePool.length) {
       const earlierVocab = unit.vocab.slice(0, unit.vocab.length - safePool.length);
       const reviewPool = earlierVocab.length >= 4 ? earlierVocab : unit.vocab;
-      questions.push(makeVocabChoice(reviewPool[0], allVocab, 'targetToKo'));
+      questions.push(makeVocabChoice(reviewPool[0], scopedPools, 'targetToKo'));
       questions.push(makeMatchPairs(pickDistinctVocab(reviewPool, Math.min(4, reviewPool.length), null)));
     }
 
@@ -667,6 +718,7 @@ window.LingoApp.Engine = (function () {
     }
 
     const allVocab = getAllVocab(courseId);
+    const scopedPools = getScopedVocabPools(courseId, unit);
     const allSentences = getAllSentences(courseId);
     const unitVocab = unit.vocab;
     const unitSentences = unit.sentences;
@@ -685,25 +737,25 @@ window.LingoApp.Engine = (function () {
     if (lessonIndex === 0) {
       // STEP 01: 어휘 입문 A (단어 먼저 학습 -> 인식 퀴즈 -> 듣기 -> 짝 맞추기)
       questions.push(makeVocabIntro(vocabA.slice(0, 3), '핵심 어휘 1/2'));
-      questions.push(makeVocabChoice(vocabA[0], allVocab, 'targetToKo'));
-      questions.push(makeVocabChoice(vocabA[1], allVocab, 'targetToKo'));
-      questions.push(makeVocabChoice(vocabA[2], allVocab, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabA[0], scopedPools, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabA[1], scopedPools, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabA[2], scopedPools, 'targetToKo'));
       questions.push(makeVocabIntro(vocabA.slice(3), '핵심 어휘 2/2'));
-      questions.push(makeVocabChoice(vocabA[3], allVocab, 'targetToKo'));
-      questions.push(makeVocabChoice(vocabA[4 % vocabA.length], allVocab, 'targetToKo'));
-      questions.push(makeListenSelectVocab(vocabA[1], allVocab));
+      questions.push(makeVocabChoice(vocabA[3], scopedPools, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabA[4 % vocabA.length], scopedPools, 'targetToKo'));
+      questions.push(makeListenSelectVocab(vocabA[1], scopedPools));
       questions.push(makeMatchPairs(vocabA.slice(0, 4)));
     } else if (lessonIndex === 1) {
       // STEP 02: 어휘 입문 B & 첫 문장 읽기
       questions.push(makeVocabIntro(vocabB.slice(0, 3), '추가 어휘 1/2'));
-      questions.push(makeVocabChoice(vocabB[0], allVocab, 'targetToKo'));
-      questions.push(makeVocabChoice(vocabB[1], allVocab, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabB[0], scopedPools, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabB[1], scopedPools, 'targetToKo'));
       questions.push(makeVocabIntro(vocabB.slice(3), '추가 어휘 2/2'));
-      questions.push(makeVocabChoice(vocabB[3], allVocab, 'targetToKo'));
-      questions.push(makeVocabChoice(vocabB[4 % vocabB.length], allVocab, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabB[3], scopedPools, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabB[4 % vocabB.length], scopedPools, 'targetToKo'));
       questions.push(makeMatchPairs(vocabB.slice(0, 4)));
-      questions.push(makeVocabChoice(vocabA[0], allVocab, 'koToTarget'));
-      questions.push(makeVocabChoice(vocabB[2], allVocab, 'koToTarget'));
+      questions.push(makeVocabChoice(vocabA[0], scopedPools, 'koToTarget'));
+      questions.push(makeVocabChoice(vocabB[2], scopedPools, 'koToTarget'));
       questions.push(makeSentenceIntro([sentA[0], sentA[1]], courseId, unitVocab, allVocab));
       questions.push(makeSentenceMeaning(sentA[0], allSentences));
       questions.push(makeListenSelectSentence(sentA[1], allSentences));
@@ -719,7 +771,7 @@ window.LingoApp.Engine = (function () {
       questions.push(makeListenSelectSentence(sentB[2], allSentences));
     } else if (lessonIndex === 3) {
       // STEP 04: 문장 조립 & 발음 입력 (충분히 익힌 단어·문장만 능동 출력)
-      questions.push(makeVocabChoice(vocabA[2], allVocab, 'koToTarget'));
+      questions.push(makeVocabChoice(vocabA[2], scopedPools, 'koToTarget'));
       questions.push(makeTypeReading(courseId, vocabA[0]));
       questions.push(makeTypeReading(courseId, vocabB[0]));
       questions.push(makeWordBank(sentA[0], unitVocab, 'koToTarget', courseId));
@@ -730,8 +782,8 @@ window.LingoApp.Engine = (function () {
       questions.push(makeTypeReading(courseId, vocabB[3]));
     } else {
       // STEP 05: 단원 마스터 챌린지 (10문제 종합 평가)
-      questions.push(makeVocabChoice(vocabA[3], allVocab, 'koToTarget'));
-      questions.push(makeListenSelectVocab(vocabB[1], allVocab));
+      questions.push(makeVocabChoice(vocabA[3], scopedPools, 'koToTarget'));
+      questions.push(makeListenSelectVocab(vocabB[1], scopedPools));
       questions.push(makeMatchPairs([vocabA[0], vocabA[2], vocabB[0], vocabB[2]]));
       questions.push(makeFillBlank(sentA[2]));
       questions.push(makeWordBank(sentA[3], unitVocab, 'koToTarget', courseId));
@@ -1123,6 +1175,7 @@ window.LingoApp.Engine = (function () {
     LESSON_META: LESSON_META,
     getUnitLessonMeta: getUnitLessonMeta,
     getAllVocab: getAllVocab,
+    getScopedVocabPools: getScopedVocabPools,
     generateLesson: generateLesson,
     generateMistakeLesson: generateMistakeLesson,
     generateQuickReviewLesson: generateQuickReviewLesson,

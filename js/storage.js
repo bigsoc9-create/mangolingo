@@ -30,6 +30,7 @@ window.LingoApp.Storage = (function () {
       activeTab: 'learn',
       settings: {
         showReading: true,
+        showPlainPinyin: false,
         showRomaji: false,
         soundOn: true,
         darkMode: false,
