@@ -6,6 +6,7 @@ window.LingoApp = window.LingoApp || {};
     const Audio = window.LingoApp.Audio;
     const UI = window.LingoApp.UI;
     const Engine = window.LingoApp.Engine;
+    const Cloud = window.LingoApp.Cloud;
 
     const state = Storage.load();
     Audio.init(state.settings.soundOn);
@@ -32,6 +33,18 @@ window.LingoApp = window.LingoApp || {};
       ribbonQuickBtn.addEventListener('click', function () {
         const cid = Storage.getState().activeCourse;
         UI.startLesson(Engine.generateQuickReviewLesson(cid));
+      });
+    }
+
+    const headerAuthBtn = document.getElementById('header-auth-btn');
+    if (headerAuthBtn) {
+      headerAuthBtn.addEventListener('click', function () {
+        if (Cloud && Cloud.getUser()) {
+          Storage.setActiveTab('profile');
+          UI.renderAll();
+        } else {
+          UI.triggerGoogleSignIn();
+        }
       });
     }
 
@@ -97,6 +110,19 @@ window.LingoApp = window.LingoApp || {};
     });
 
     document.addEventListener('keydown', UI.handleKeydown);
+
+    if (Cloud) {
+      Cloud.init(function (evt) {
+        if (evt && evt.type === 'auth_in') {
+          UI.showToast('Google 계정과 동기화되었습니다.');
+        } else if (evt && evt.type === 'remote_sync' && !UI.isLessonActive()) {
+          UI.showToast('다른 기기의 학습 기록을 불러왔습니다.');
+        }
+        if (!UI.isLessonActive()) {
+          UI.renderAll();
+        }
+      });
+    }
 
     UI.renderAll();
   }

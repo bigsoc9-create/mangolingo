@@ -1,0 +1,175 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable, must equal userId and request.auth.uid)
+//   - email: string (required, max 320 chars; may be '' if unavailable)
+//   - displayName: string (required, max 200 chars; may be '' if unavailable)
+//   - updatedAt: number (required, >= 0, epoch ms timestamp)
+//   - state: map (required, learner state synced from Storage)
+//     - updatedAt: number (optional, >= 0)
+//     - activeCourse: string (required, 'zh' | 'ja')
+//     - activeTab: string (optional, 1..40 chars)
+//     - settings: map (optional)
+//     - stats: map (required; numeric counters >= 0, nullable date strings <= 20 chars, unconstrained growing 'history' map)
+//     - hearts: map (optional; numeric 'count' and 'max' >= 0)
+//     - progress: map (required; optional 'zh' and 'ja' maps with unconstrained growing 'completedLessons' / 'mastery' maps)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user owns the existing document via its uid field
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    // Verify UID matches the authenticated user on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in resource.data) ||
+        ('uid' in request.resource.data && request.resource.data.uid == resource.data.uid);
+    }
+
+    // Validate required fields exist on the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only allowed top-level fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate a string field within min/max length bounds
+    function validStringBounds(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate a non-negative number (int or float)
+    function isNonNegativeNumber(val) {
+      return val is number && val >= 0;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidStats(stats) {
+      return stats is map &&
+        (!('totalXp' in stats) || isNonNegativeNumber(stats.totalXp)) &&
+        (!('streak' in stats) || isNonNegativeNumber(stats.streak)) &&
+        (!('dailyXp' in stats) || isNonNegativeNumber(stats.dailyXp)) &&
+        (!('lessonsCompleted' in stats) || isNonNegativeNumber(stats.lessonsCompleted)) &&
+        (!('lastStudyDate' in stats) || stats.lastStudyDate == null || validStringBounds(stats.lastStudyDate, 0, 20)) &&
+        (!('dailyDate' in stats) || stats.dailyDate == null || validStringBounds(stats.dailyDate, 0, 20)) &&
+        (!('history' in stats) || stats.history is map);
+    }
+
+    function isValidHearts(hearts) {
+      return hearts is map &&
+        (!('count' in hearts) || isNonNegativeNumber(hearts.count)) &&
+        (!('max' in hearts) || isNonNegativeNumber(hearts.max)) &&
+        (!('lastLossAt' in hearts) || hearts.lastLossAt == null || isNonNegativeNumber(hearts.lastLossAt));
+    }
+
+    function isValidCourseProgress(courseProg) {
+      return courseProg is map &&
+        (!('completedLessons' in courseProg) || courseProg.completedLessons is map) &&
+        (!('mastery' in courseProg) || courseProg.mastery is map);
+    }
+
+    function isValidProgress(progress) {
+      return progress is map &&
+        (!('zh' in progress) || isValidCourseProgress(progress.zh)) &&
+        (!('ja' in progress) || isValidCourseProgress(progress.ja));
+    }
+
+    function isValidLearningState(state) {
+      return state is map &&
+        state.keys().hasAll(['activeCourse', 'stats', 'progress']) &&
+        state.keys().hasOnly([
+          'updatedAt',
+          'activeCourse',
+          'activeTab',
+          'settings',
+          'stats',
+          'hearts',
+          'progress'
+        ]) &&
+        state.activeCourse is string &&
+        state.activeCourse in ['zh', 'ja'] &&
+        (!('updatedAt' in state) || isNonNegativeNumber(state.updatedAt)) &&
+        (!('activeTab' in state) || validStringBounds(state.activeTab, 1, 40)) &&
+        (!('settings' in state) || state.settings is map) &&
+        isValidStats(state.stats) &&
+        (!('hearts' in state) || isValidHearts(state.hearts)) &&
+        isValidProgress(state.progress);
+    }
+
+    function isValidUserDoc(data, userId) {
+      return hasRequiredFields(['uid', 'email', 'displayName', 'updatedAt', 'state']) &&
+        hasOnlyAllowedFields(['uid', 'email', 'displayName', 'updatedAt', 'state']) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        validStringBounds(data.email, 0, 320) &&
+        validStringBounds(data.displayName, 0, 200) &&
+        isNonNegativeNumber(data.updatedAt) &&
+        isValidLearningState(data.state);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Owner-only single-document read; list is explicitly disabled to block enumeration
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      // Owner-only create and merge-safe update with full schema validation
+      allow create: if isOwner(userId) &&
+        uidUnchanged() &&
+        isValidUserDoc(request.resource.data, userId);
+
+      allow update: if isOwner(userId) &&
+        (!('uid' in resource.data) || isDocOwner()) &&
+        uidNotModified() &&
+        isValidUserDoc(request.resource.data, userId);
+
+      allow delete: if isOwner(userId) &&
+        (!('uid' in resource.data) || isDocOwner());
+    }
+
+    // Default deny all other collections, subcollections, and documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,450 @@
+window.LingoApp = window.LingoApp || {};
+
+window.LingoApp.Cloud = (function () {
+  const Storage = window.LingoApp.Storage;
+
+  let auth = null;
+  let db = null;
+  let currentUser = null;
+  let syncStatus = 'idle'; // unconfigured | idle | syncing | synced | offline | error
+  let lastSyncAt = 0;
+  let lastError = null;
+  let onChangeCallback = null;
+  let unsubscribeSnapshot = null;
+  let pushTimer = null;
+  let hasDirtyPending = false;
+  let lastAppliedRemoteAt = 0;
+  let initialized = false;
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function getConfig() {
+    return window.LingoApp.FIREBASE_CONFIG || {};
+  }
+
+  function isConfigured() {
+    const cfg = getConfig();
+    return Boolean(
+      cfg &&
+      typeof cfg.apiKey === 'string' && cfg.apiKey.trim() &&
+      typeof cfg.authDomain === 'string' && cfg.authDomain.trim() &&
+      typeof cfg.projectId === 'string' && cfg.projectId.trim()
+    );
+  }
+
+  function notify(evt) {
+    if (typeof onChangeCallback === 'function') {
+      try {
+        onChangeCallback(evt || { type: 'status' });
+      } catch (e) {}
+    }
+  }
+
+  function setStatus(nextStatus, err) {
+    syncStatus = nextStatus;
+    lastError = err || null;
+  }
+
+  function mergeCompletedLessons(aMap, bMap) {
+    const out = {};
+    const keys = Object.keys(aMap || {}).concat(Object.keys(bMap || {}));
+    keys.forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(out, k)) return;
+      const a = aMap && aMap[k];
+      const b = bMap && bMap[k];
+      if (a && !b) {
+        out[k] = clone(a);
+      } else if (!a && b) {
+        out[k] = clone(b);
+      } else if (a && b) {
+        out[k] = {
+          count: Math.max(a.count || 0, b.count || 0),
+          bestAccuracy: Math.max(a.bestAccuracy || 0, b.bestAccuracy || 0),
+          legendary: Boolean(a.legendary || b.legendary),
+          updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0)
+        };
+      }
+    });
+    return out;
+  }
+
+  function mergeMastery(aMap, bMap) {
+    const out = {};
+    const keys = Object.keys(aMap || {}).concat(Object.keys(bMap || {}));
+    keys.forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(out, k)) return;
+      const a = aMap && aMap[k];
+      const b = bMap && bMap[k];
+      if (a && !b) {
+        out[k] = clone(a);
+      } else if (!a && b) {
+        out[k] = clone(b);
+      } else if (a && b) {
+        const lastWrong = Math.max(a.lastWrongAt || 0, b.lastWrongAt || 0);
+        out[k] = {
+          seen: Math.max(a.seen || 0, b.seen || 0),
+          correct: Math.max(a.correct || 0, b.correct || 0),
+          wrong: Math.max(a.wrong || 0, b.wrong || 0),
+          lastWrongAt: lastWrong > 0 ? lastWrong : null,
+          box: Math.max(a.box || 0, b.box || 0)
+        };
+      }
+    });
+    return out;
+  }
+
+  function mergeStates(localState, remoteState) {
+    if (!remoteState || typeof remoteState !== 'object') {
+      return clone(localState);
+    }
+    if (!Storage.hasMeaningfulProgress(localState) && Storage.hasMeaningfulProgress(remoteState)) {
+      const adopted = clone(remoteState);
+      adopted.updatedAt = Math.max(remoteState.updatedAt || 0, Date.now());
+      return adopted;
+    }
+
+    const a = localState || {};
+    const b = remoteState || {};
+    const newer = (b.updatedAt || 0) >= (a.updatedAt || 0) ? b : a;
+
+    const aStats = a.stats || {};
+    const bStats = b.stats || {};
+    const nStats = newer.stats || {};
+
+    const mergedHistory = {};
+    Object.keys(aStats.history || {}).forEach(function (d) {
+      mergedHistory[d] = Math.max(mergedHistory[d] || 0, (aStats.history && aStats.history[d]) || 0);
+    });
+    Object.keys(bStats.history || {}).forEach(function (d) {
+      mergedHistory[d] = Math.max(mergedHistory[d] || 0, (bStats.history && bStats.history[d]) || 0);
+    });
+
+    const aDate = aStats.lastStudyDate || null;
+    const bDate = bStats.lastStudyDate || null;
+    let lastStudyDate = null;
+    let streak = 0;
+
+    if (aDate && bDate) {
+      if (aDate === bDate) {
+        lastStudyDate = aDate;
+        streak = Math.max(aStats.streak || 0, bStats.streak || 0);
+      } else if (bDate > aDate) {
+        lastStudyDate = bDate;
+        streak = bStats.streak || 0;
+      } else {
+        lastStudyDate = aDate;
+        streak = aStats.streak || 0;
+      }
+    } else if (aDate) {
+      lastStudyDate = aDate;
+      streak = aStats.streak || 0;
+    } else if (bDate) {
+      lastStudyDate = bDate;
+      streak = bStats.streak || 0;
+    }
+
+    const dailyDate = nStats.dailyDate || aStats.dailyDate || bStats.dailyDate || null;
+    const dailyXp = dailyDate
+      ? Math.max(mergedHistory[dailyDate] || 0, nStats.dailyXp || 0)
+      : (nStats.dailyXp || 0);
+
+    const aProg = a.progress || {};
+    const bProg = b.progress || {};
+
+    return {
+      updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0, Date.now()),
+      activeCourse: newer.activeCourse === 'ja' ? 'ja' : 'zh',
+      activeTab: newer.activeTab || 'learn',
+      settings: clone(newer.settings || a.settings || {}),
+      stats: {
+        totalXp: Math.max(aStats.totalXp || 0, bStats.totalXp || 0),
+        streak: streak,
+        lastStudyDate: lastStudyDate,
+        dailyXp: dailyXp,
+        dailyDate: dailyDate,
+        lessonsCompleted: Math.max(aStats.lessonsCompleted || 0, bStats.lessonsCompleted || 0),
+        history: mergedHistory
+      },
+      hearts: clone(newer.hearts || a.hearts || { count: 5, max: 5, lastLossAt: null }),
+      progress: {
+        zh: {
+          completedLessons: mergeCompletedLessons(aProg.zh && aProg.zh.completedLessons, bProg.zh && bProg.zh.completedLessons),
+          mastery: mergeMastery(aProg.zh && aProg.zh.mastery, bProg.zh && bProg.zh.mastery)
+        },
+        ja: {
+          completedLessons: mergeCompletedLessons(aProg.ja && aProg.ja.completedLessons, bProg.ja && bProg.ja.completedLessons),
+          mastery: mergeMastery(aProg.ja && aProg.ja.mastery, bProg.ja && bProg.ja.mastery)
+        }
+      }
+    };
+  }
+
+  function pushStateNow() {
+    if (!db || !currentUser) return Promise.resolve(false);
+    if (pushTimer) {
+      clearTimeout(pushTimer);
+      pushTimer = null;
+    }
+    hasDirtyPending = false;
+
+    const s = Storage.getState();
+    const stamp = Math.max(s.updatedAt || 0, Date.now());
+    if (!s.updatedAt) {
+      s.updatedAt = stamp;
+      Storage.replaceState(s, { silent: true });
+    }
+
+    setStatus('syncing');
+    notify({ type: 'syncing' });
+
+    const payload = {
+      uid: currentUser.uid,
+      email: currentUser.email || '',
+      displayName: currentUser.displayName || '',
+      updatedAt: s.updatedAt,
+      state: clone(s)
+    };
+
+    return db.collection('users').doc(currentUser.uid).set(payload, { merge: true })
+      .then(function () {
+        lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, s.updatedAt || 0);
+        lastSyncAt = Date.now();
+        setStatus('synced');
+        notify({ type: 'synced' });
+        return true;
+      })
+      .catch(function (err) {
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        setStatus(offline ? 'offline' : 'error', err);
+        notify({ type: 'error', error: err });
+        return false;
+      });
+  }
+
+  function schedulePush() {
+    if (!db || !currentUser) return;
+    hasDirtyPending = true;
+    if (pushTimer) clearTimeout(pushTimer);
+    setStatus('syncing');
+    pushTimer = setTimeout(function () {
+      pushStateNow();
+    }, 900);
+  }
+
+  function detachSnapshot() {
+    if (typeof unsubscribeSnapshot === 'function') {
+      unsubscribeSnapshot();
+      unsubscribeSnapshot = null;
+    }
+  }
+
+  function attachSnapshot(user) {
+    detachSnapshot();
+    const docRef = db.collection('users').doc(user.uid);
+    unsubscribeSnapshot = docRef.onSnapshot(function (snap) {
+      if (!snap.exists || (snap.metadata && snap.metadata.hasPendingWrites)) return;
+      const data = snap.data();
+      if (!data || !data.state) return;
+
+      const remoteUpdatedAt = data.updatedAt || (data.state && data.state.updatedAt) || 0;
+      const localState = Storage.getState();
+      const localUpdatedAt = localState.updatedAt || 0;
+
+      if (remoteUpdatedAt <= lastAppliedRemoteAt || remoteUpdatedAt <= localUpdatedAt) {
+        return;
+      }
+
+      lastAppliedRemoteAt = remoteUpdatedAt;
+      const merged = mergeStates(localState, data.state);
+      merged.updatedAt = Math.max(merged.updatedAt || 0, remoteUpdatedAt);
+      Storage.replaceState(merged, { silent: true });
+      lastSyncAt = Date.now();
+      setStatus('synced');
+      notify({ type: 'remote_sync' });
+    }, function (err) {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      setStatus(offline ? 'offline' : 'error', err);
+      notify({ type: 'error', error: err });
+    });
+  }
+
+  function initialSyncAndSubscribe(user) {
+    setStatus('syncing');
+    notify({ type: 'syncing' });
+
+    const docRef = db.collection('users').doc(user.uid);
+    return docRef.get()
+      .then(function (snap) {
+        const localState = Storage.getState();
+        if (snap.exists && snap.data() && snap.data().state) {
+          const remoteData = snap.data();
+          const remoteState = remoteData.state;
+          const remoteStamp = remoteData.updatedAt || remoteState.updatedAt || 0;
+          lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, remoteStamp);
+
+          const merged = mergeStates(localState, remoteState);
+          const localStr = JSON.stringify(localState);
+          const remoteStr = JSON.stringify(remoteState);
+          const mergedStr = JSON.stringify(merged);
+
+          if (mergedStr !== localStr) {
+            Storage.replaceState(merged, { silent: true });
+          }
+          if (mergedStr !== remoteStr) {
+            return pushStateNow();
+          }
+          lastSyncAt = Date.now();
+          setStatus('synced');
+          notify({ type: 'synced' });
+          return true;
+        }
+        return pushStateNow();
+      })
+      .then(function () {
+        if (currentUser && currentUser.uid === user.uid) {
+          attachSnapshot(user);
+        }
+      })
+      .catch(function (err) {
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        setStatus(offline ? 'offline' : 'error', err);
+        notify({ type: 'error', error: err });
+      });
+  }
+
+  function init(onChange) {
+    onChangeCallback = typeof onChange === 'function' ? onChange : null;
+
+    if (!isConfigured() || typeof firebase === 'undefined') {
+      setStatus('unconfigured');
+      notify({ type: 'unconfigured' });
+      return false;
+    }
+
+    if (initialized) return true;
+    initialized = true;
+
+    try {
+      const cfg = getConfig();
+      if (!firebase.apps || !firebase.apps.length) {
+        firebase.initializeApp(cfg);
+      }
+      auth = firebase.auth();
+      db = firebase.firestore();
+
+      auth.getRedirectResult().catch(function () {});
+      Storage.setOnSave(schedulePush);
+
+      auth.onAuthStateChanged(function (user) {
+        if (user) {
+          currentUser = {
+            uid: user.uid,
+            displayName: user.displayName || '',
+            email: user.email || '',
+            photoURL: user.photoURL || ''
+          };
+          notify({ type: 'auth_in', user: currentUser });
+          initialSyncAndSubscribe(user);
+        } else {
+          detachSnapshot();
+          if (pushTimer) {
+            clearTimeout(pushTimer);
+            pushTimer = null;
+          }
+          hasDirtyPending = false;
+          currentUser = null;
+          lastAppliedRemoteAt = 0;
+          setStatus('idle');
+          notify({ type: 'auth_out' });
+        }
+      });
+
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'hidden' && hasDirtyPending && currentUser) {
+            pushStateNow();
+          }
+        });
+      }
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('pagehide', function () {
+          if (hasDirtyPending && currentUser) {
+            pushStateNow();
+          }
+        });
+      }
+
+      return true;
+    } catch (err) {
+      setStatus('error', err);
+      notify({ type: 'error', error: err });
+      return false;
+    }
+  }
+
+  function signInWithGoogle() {
+    if (!isConfigured()) {
+      return Promise.resolve({ ok: false, reason: 'unconfigured' });
+    }
+    if (!auth) {
+      init(onChangeCallback);
+    }
+    if (!auth || typeof firebase === 'undefined') {
+      return Promise.resolve({ ok: false, reason: 'sdk_missing' });
+    }
+
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    return auth.signInWithPopup(provider)
+      .then(function (result) {
+        return { ok: true, user: result && result.user ? result.user : currentUser };
+      })
+      .catch(function (err) {
+        const code = err && err.code ? err.code : '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          return auth.signInWithRedirect(provider)
+            .then(function () { return { ok: true, redirected: true }; })
+            .catch(function (rErr) { return { ok: false, reason: 'error', error: rErr }; });
+        }
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          return { ok: false, reason: 'cancelled' };
+        }
+        return { ok: false, reason: 'error', error: err };
+      });
+  }
+
+  function signOut() {
+    if (!auth) return Promise.resolve();
+    const preFlush = (hasDirtyPending && currentUser) ? pushStateNow() : Promise.resolve();
+    return preFlush.then(function () {
+      detachSnapshot();
+      if (pushTimer) {
+        clearTimeout(pushTimer);
+        pushTimer = null;
+      }
+      hasDirtyPending = false;
+      return auth.signOut();
+    });
+  }
+
+  function syncNow() {
+    if (!currentUser || !db) return Promise.resolve(false);
+    return initialSyncAndSubscribe(currentUser);
+  }
+
+  return {
+    init: init,
+    isConfigured: isConfigured,
+    getUser: function () { return currentUser; },
+    getSyncStatus: function () { return syncStatus; },
+    getLastSyncAt: function () { return lastSyncAt; },
+    getLastError: function () { return lastError; },
+    signInWithGoogle: signInWithGoogle,
+    signOut: signOut,
+    syncNow: syncNow,
+    mergeStates: mergeStates
+  };
+})();

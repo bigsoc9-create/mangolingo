@@ -4,6 +4,7 @@ window.LingoApp.Storage = (function () {
   const STORAGE_KEY = 'lingo_cjk_state_v1';
   const HEART_REGEN_MS = 15 * 60 * 1000;
   let memoryFallback = null;
+  let onSaveListener = null;
 
   function todayStr() {
     const d = new Date();
@@ -23,6 +24,7 @@ window.LingoApp.Storage = (function () {
 
   function defaultState() {
     return {
+      updatedAt: 0,
       activeCourse: 'zh',
       activeTab: 'learn',
       settings: {
@@ -58,6 +60,9 @@ window.LingoApp.Storage = (function () {
   function mergeDeep(base, saved) {
     const out = JSON.parse(JSON.stringify(base));
     if (!saved || typeof saved !== 'object') return out;
+    if (typeof saved.updatedAt === 'number' && !isNaN(saved.updatedAt)) {
+      out.updatedAt = saved.updatedAt;
+    }
     if (saved.activeCourse === 'zh' || saved.activeCourse === 'ja') out.activeCourse = saved.activeCourse;
     if (saved.activeTab) out.activeTab = saved.activeTab;
     if (saved.settings && typeof saved.settings === 'object') {
@@ -157,9 +162,41 @@ window.LingoApp.Storage = (function () {
     return state;
   }
 
-  function save() {
+  function save(opts) {
     if (!state) return;
+    if (!opts || !opts.preserveTimestamp) {
+      state.updatedAt = Date.now();
+    }
     writeRaw(JSON.stringify(state));
+    if (onSaveListener && !(opts && opts.silent)) {
+      try {
+        onSaveListener(state);
+      } catch (e) {}
+    }
+  }
+
+  function setOnSave(fn) {
+    onSaveListener = typeof fn === 'function' ? fn : null;
+  }
+
+  function replaceState(nextObj, opts) {
+    state = mergeDeep(defaultState(), nextObj);
+    syncDailyRollover();
+    syncHeartsRegen();
+    save({ silent: Boolean(opts && opts.silent), preserveTimestamp: true });
+    return state;
+  }
+
+  function hasMeaningfulProgress(s) {
+    const target = s || getState();
+    if (!target) return false;
+    if (target.stats && (target.stats.totalXp || 0) > 0) return true;
+    const prog = target.progress || {};
+    return ['zh', 'ja'].some(function (cid) {
+      const p = prog[cid];
+      if (!p) return false;
+      return Object.keys(p.completedLessons || {}).length > 0 || Object.keys(p.mastery || {}).length > 0;
+    });
   }
 
   function getState() {
@@ -386,6 +423,9 @@ window.LingoApp.Storage = (function () {
   return {
     load: load,
     save: save,
+    setOnSave: setOnSave,
+    replaceState: replaceState,
+    hasMeaningfulProgress: hasMeaningfulProgress,
     getState: getState,
     setActiveCourse: setActiveCourse,
     setActiveTab: setActiveTab,

@@ -4,6 +4,7 @@ window.LingoApp.UI = (function () {
   const Storage = window.LingoApp.Storage;
   const Engine = window.LingoApp.Engine;
   const Audio = window.LingoApp.Audio;
+  const Cloud = window.LingoApp.Cloud;
 
   function svgIcon(paths) {
     return '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
@@ -22,7 +23,9 @@ window.LingoApp.UI = (function () {
     headphones: svgIcon('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'),
     refresh: svgIcon('<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'),
     bolt: svgIcon('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'),
-    award: svgIcon('<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>')
+    award: svgIcon('<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'),
+    cloud: svgIcon('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>'),
+    google: '<svg class="ui-icon google-g-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.3-2.04 3l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.46 0-.72-.06-1.41-.19-2.08H12z"/><path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.46l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22z"/><path fill="#4A90E2" d="M6.3 13.76a6.03 6.03 0 0 1 0-3.52V7.6H2.9a10 10 0 0 0 0 8.8l3.4-2.64z"/><path fill="#FBBC05" d="M12 6.04c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.6l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2z"/></svg>'
   };
 
   let sectionFilter = 'all';
@@ -57,6 +60,32 @@ window.LingoApp.UI = (function () {
     setTimeout(function () {
       if (el.parentNode) el.parentNode.removeChild(el);
     }, 2600);
+  }
+
+  function getSyncStatusText(status) {
+    if (status === 'synced') return '동기화 완료';
+    if (status === 'syncing') return '동기화 중...';
+    if (status === 'offline') return '오프라인 (연결 시 자동 동기화)';
+    if (status === 'error') return '동기화 오류';
+    if (status === 'unconfigured') return 'Firebase 설정 대기';
+    return '대기 중';
+  }
+
+  function triggerGoogleSignIn() {
+    if (!Cloud) return;
+    Cloud.signInWithGoogle().then(function (res) {
+      if (!res || res.ok) return;
+      if (res.reason === 'unconfigured') {
+        showToast('Firebase 설정을 먼저 연결해 주세요.');
+      } else if (res.reason === 'cancelled') {
+        showToast('로그인이 취소되었습니다.');
+      } else if (res.error && res.error.code === 'auth/unauthorized-domain') {
+        showToast('Firebase 콘솔에서 현재 도메인을 승인된 도메인에 추가해 주세요.');
+      } else {
+        showToast('로그인 중 오류가 발생했습니다.');
+      }
+      renderAll();
+    });
   }
 
   function getCourse() {
@@ -102,6 +131,25 @@ window.LingoApp.UI = (function () {
     if (xpEl) xpEl.textContent = s.stats.totalXp;
     if (heartsEl) heartsEl.textContent = s.settings.unlimitedHearts ? '∞' : s.hearts.count;
 
+    // Header auth button
+    const authBtn = document.getElementById('header-auth-btn');
+    if (authBtn && Cloud) {
+      const user = Cloud.getUser();
+      const status = Cloud.getSyncStatus();
+      if (user) {
+        const display = (user.displayName || user.email || '계정').split(' ')[0];
+        const initial = (display[0] || 'U').toUpperCase();
+        const avatarHtml = user.photoURL
+          ? '<img class="auth-avatar" src="' + esc(user.photoURL) + '" alt="" referrerpolicy="no-referrer">'
+          : '<span class="auth-avatar-fallback">' + esc(initial) + '</span>';
+        authBtn.innerHTML = avatarHtml + '<span>' + esc(display) + '</span><span class="sync-dot ' + esc(status) + '"></span>';
+        authBtn.title = (user.email || 'Google 계정') + ' · ' + getSyncStatusText(status);
+      } else {
+        authBtn.innerHTML = ICONS.google + '<span>로그인</span>';
+        authBtn.title = 'Google 계정으로 로그인 및 기기 동기화';
+      }
+    }
+
     // Nav tabs
     document.querySelectorAll('#desktop-nav .nav-item, #mobile-nav .bottom-nav-item').forEach(function (btn) {
       btn.classList.toggle('active', btn.dataset.tab === s.activeTab);
@@ -143,7 +191,20 @@ window.LingoApp.UI = (function () {
           : '') +
         '<div class="option-row"><span>효과음</span><button class="switch ' + (s.settings.soundOn ? 'on' : '') + '" data-setting="soundOn" aria-label="효과음 전환"></button></div>' +
         '<div class="option-row"><span>무한 하트 (연습 모드)</span><button class="switch ' + (s.settings.unlimitedHearts ? 'on' : '') + '" data-setting="unlimitedHearts" aria-label="무한 하트 전환"></button></div>' +
-      '</div>';
+      '</div>' +
+
+      renderSideCloudCard();
+
+    const sideSignBtn = document.getElementById('side-cloud-signin-btn');
+    if (sideSignBtn) {
+      sideSignBtn.addEventListener('click', triggerGoogleSignIn);
+    }
+    const sideSyncBtn = document.getElementById('side-cloud-sync-btn');
+    if (sideSyncBtn && Cloud) {
+      sideSyncBtn.addEventListener('click', function () {
+        Cloud.syncNow().then(function () { renderAll(); });
+      });
+    }
 
     const qrBtn = document.getElementById('side-quick-review-btn');
     if (qrBtn) {
@@ -168,6 +229,24 @@ window.LingoApp.UI = (function () {
         renderAll();
       });
     });
+  }
+
+  function renderSideCloudCard() {
+    if (!Cloud) return '';
+    const user = Cloud.getUser();
+    const status = Cloud.getSyncStatus();
+    if (user) {
+      return '<div class="side-card">' +
+        '<div class="side-card-title"><span>기기 동기화</span><span class="sync-badge ' + esc(status) + '">' + esc(getSyncStatusText(status)) + '</span></div>' +
+        '<p class="side-subtext" style="margin-top:0">' + esc(user.email || user.displayName) + '</p>' +
+        '<button class="btn-secondary" id="side-cloud-sync-btn" style="width:100%;margin-top:10px">' + ICONS.refresh + ' 지금 동기화</button>' +
+      '</div>';
+    }
+    return '<div class="side-card">' +
+      '<div class="side-card-title"><span>기기 간 이어하기</span></div>' +
+      '<p class="side-subtext" style="margin-top:0">Google 로그인으로 PC와 모바일 학습 기록을 자동으로 이어갑니다.</p>' +
+      '<button class="btn-google" id="side-cloud-signin-btn" style="width:100%;margin-top:10px">' + ICONS.google + ' Google로 로그인</button>' +
+    '</div>';
   }
 
   function findNextRecommendedStep(courseId) {
@@ -344,7 +423,7 @@ window.LingoApp.UI = (function () {
           sectionFilter = 'all';
           renderAll();
           const c = window.LingoApp.COURSES[cid];
-          showToast(c.flag + ' ' + c.name + ' (' + c.levelBadge + ') 코스로 전환했습니다.');
+          showToast(c.name + ' (' + c.levelBadge + ') 코스로 전환했습니다.');
         }
       });
     });
@@ -798,7 +877,7 @@ window.LingoApp.UI = (function () {
           sectionFilter = 'all';
           renderAll();
           const c = window.LingoApp.COURSES[cid];
-          showToast(c.flag + ' ' + c.name + ' (' + c.levelBadge + ') 코스로 전환했습니다.');
+          showToast(c.name + ' (' + c.levelBadge + ') 코스로 전환했습니다.');
         }
       });
     });
@@ -910,8 +989,42 @@ window.LingoApp.UI = (function () {
     const jaStats = Storage.getCourseStats('ja');
     const view = document.getElementById('main-view');
 
+    const user = Cloud ? Cloud.getUser() : null;
+    const syncStatus = Cloud ? Cloud.getSyncStatus() : 'unconfigured';
+    const configured = Cloud ? Cloud.isConfigured() : false;
+
+    let cloudCardHtml = '<div class="profile-section-card cloud-sync-card"><h3 style="margin:0">계정 및 기기 동기화</h3>';
+    if (user) {
+      const initial = ((user.displayName || user.email || 'U')[0] || 'U').toUpperCase();
+      const avatarEl = user.photoURL
+        ? '<img class="cloud-user-avatar" src="' + esc(user.photoURL) + '" alt="" referrerpolicy="no-referrer">'
+        : '<span class="cloud-user-avatar-fallback">' + esc(initial) + '</span>';
+      cloudCardHtml +=
+        '<div class="cloud-user-row">' +
+          '<div class="cloud-user-info">' +
+            avatarEl +
+            '<div>' +
+              '<div class="cloud-user-name">' + esc(user.displayName || 'Google 사용자') + '</div>' +
+              '<div class="cloud-user-email">' + esc(user.email || '') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<span class="sync-badge ' + esc(syncStatus) + '"><span class="sync-dot ' + esc(syncStatus) + '"></span>' + esc(getSyncStatusText(syncStatus)) + '</span>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button class="btn-secondary" id="cloud-sync-now-btn">' + ICONS.refresh + ' 지금 동기화</button>' +
+          '<button class="btn-secondary" id="cloud-signout-btn">로그아웃</button>' +
+        '</div>';
+    } else {
+      cloudCardHtml +=
+        '<p class="side-subtext" style="margin:0">Google 계정으로 로그인하면 PC와 스마트폰에서 학습 진도와 오답 기록이 자동으로 동기화됩니다.</p>' +
+        (configured ? '' : '<p class="side-subtext" style="margin:0;font-size:12px;color:var(--accent)">Firebase 프로젝트 연결(firebase-config.js) 후 바로 활성화됩니다.</p>') +
+        '<div><button class="btn-google" id="cloud-signin-btn">' + ICONS.google + ' Google로 로그인</button></div>';
+    }
+    cloudCardHtml += '</div>';
+
     let html =
       '<h2 style="margin-top:0">학습 프로필 및 설정</h2>' +
+      cloudCardHtml +
       '<div class="profile-stats-grid">' +
         '<div class="profile-stat"><span>연속 학습일</span><strong style="color:var(--persimmon)">' + s.stats.streak + '일</strong></div>' +
         '<div class="profile-stat"><span>총 누적 XP</span><strong style="color:var(--indigo)">' + s.stats.totalXp + '</strong></div>' +
@@ -962,6 +1075,30 @@ window.LingoApp.UI = (function () {
       '</div>';
 
     view.innerHTML = html;
+
+    const cloudSignInBtn = document.getElementById('cloud-signin-btn');
+    if (cloudSignInBtn) {
+      cloudSignInBtn.addEventListener('click', triggerGoogleSignIn);
+    }
+    const cloudSyncBtn = document.getElementById('cloud-sync-now-btn');
+    if (cloudSyncBtn && Cloud) {
+      cloudSyncBtn.addEventListener('click', function () {
+        cloudSyncBtn.disabled = true;
+        Cloud.syncNow().then(function (ok) {
+          showToast(ok ? '클라우드와 동기화를 완료했습니다.' : '동기화에 실패했습니다.');
+          renderAll();
+        });
+      });
+    }
+    const cloudSignOutBtn = document.getElementById('cloud-signout-btn');
+    if (cloudSignOutBtn && Cloud) {
+      cloudSignOutBtn.addEventListener('click', function () {
+        Cloud.signOut().then(function () {
+          showToast('로그아웃되었습니다. (로컬 기록은 유지됩니다)');
+          renderAll();
+        });
+      });
+    }
 
     view.querySelectorAll('.switch[data-pset]').forEach(function (sw) {
       sw.addEventListener('click', function () {
@@ -1751,6 +1888,7 @@ window.LingoApp.UI = (function () {
     isLessonActive: isLessonActive,
     handleKeydown: handleKeydown,
     showToast: showToast,
+    triggerGoogleSignIn: triggerGoogleSignIn,
     setCharSubTab: function (t) { charSubTab = t; }
   };
 })();
