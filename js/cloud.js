@@ -385,6 +385,9 @@ window.LingoApp.Cloud = (function () {
   }
 
   function signInWithGoogle() {
+    if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+      return Promise.resolve({ ok: false, reason: 'file_protocol' });
+    }
     if (!isConfigured()) {
       return Promise.resolve({ ok: false, reason: 'unconfigured' });
     }
@@ -404,14 +407,18 @@ window.LingoApp.Cloud = (function () {
       })
       .catch(function (err) {
         const code = err && err.code ? err.code : '';
-        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        if (code === 'auth/popup-blocked') {
           return auth.signInWithRedirect(provider)
             .then(function () { return { ok: true, redirected: true }; })
-            .catch(function (rErr) { return { ok: false, reason: 'error', error: rErr }; });
+            .catch(function (rErr) {
+              if (typeof console !== 'undefined' && console.error) console.error('[Mangolingo Auth]', rErr);
+              return { ok: false, reason: 'error', error: rErr };
+            });
         }
         if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
           return { ok: false, reason: 'cancelled' };
         }
+        if (typeof console !== 'undefined' && console.error) console.error('[Mangolingo Auth]', err);
         return { ok: false, reason: 'error', error: err };
       });
   }

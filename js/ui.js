@@ -75,14 +75,19 @@ window.LingoApp.UI = (function () {
     if (!Cloud) return;
     Cloud.signInWithGoogle().then(function (res) {
       if (!res || res.ok) return;
-      if (res.reason === 'unconfigured') {
+      const code = res.error && res.error.code ? res.error.code : '';
+      if (res.reason === 'file_protocol' || code === 'auth/operation-not-supported-in-this-environment') {
+        showToast('로컬 파일(file://)에서는 Google 로그인이 불가합니다. 웹 주소(bigsoc9-create.github.io/mangolingo/)에서 열어주세요.');
+      } else if (res.reason === 'unconfigured') {
         showToast('Firebase 설정을 먼저 연결해 주세요.');
       } else if (res.reason === 'cancelled') {
         showToast('로그인이 취소되었습니다.');
-      } else if (res.error && res.error.code === 'auth/unauthorized-domain') {
+      } else if (code === 'auth/unauthorized-domain') {
         showToast('Firebase 콘솔에서 현재 도메인을 승인된 도메인에 추가해 주세요.');
+      } else if (code === 'auth/network-request-failed') {
+        showToast('네트워크 연결을 확인해 주세요.');
       } else {
-        showToast('로그인 중 오류가 발생했습니다.');
+        showToast('로그인 오류 (' + (code || res.reason || 'unknown') + ')');
       }
       renderAll();
     });
