@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="ml-back" x1="12" y1="18" x2="42" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE27A"/>
+      <stop offset="100%" stop-color="#FFA726"/>
+    </linearGradient>
+    <linearGradient id="ml-front" x1="22" y1="16" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8A2B"/>
+      <stop offset="100%" stop-color="#EF6A14"/>
+    </linearGradient>
+    <linearGradient id="ml-leaf" x1="30" y1="7" x2="48" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#45C88B"/>
+      <stop offset="100%" stop-color="#249C6B"/>
+    </linearGradient>
+  </defs>
+  <path d="M26 17.5c-9 0-15.5 7.4-15.5 16.8 0 9.1 6.8 18.7 16.5 18.7 7.1 0 13-4.1 15.2-10.2 1.8-5.1.8-10.8-2.6-15.4-3.3-4.4-7.4-9.9-13.6-9.9z" fill="url(#ml-back)"/>
+  <path d="M36.5 19c-9 0-15.5 7.4-15.5 16.8 0 9.1 6.8 18.7 16.5 18.7 7.1 0 13-4.1 15.2-10.2 1.8-5.1.8-10.8-2.6-15.4-3.3-4.4-7.4-9.9-13.6-9.9z" fill="url(#ml-front)" fill-opacity="0.86"/>
+  <path d="M31.2 17.8C34.4 9.8 43 7.6 48.2 11c-2.6 5.5-9.8 8.3-17 6.8z" fill="url(#ml-leaf)"/>
+</svg>

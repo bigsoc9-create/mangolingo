@@ -2169,7 +2169,7 @@ window.LingoApp.UI = (function () {
     const layer = document.getElementById('confetti-layer');
     if (!layer) return;
     layer.innerHTML = '';
-    const colors = ['#F2541B', '#FFE27A', '#45C88B', '#6E2C36', '#FF8F5E'];
+    const colors = ['#EF7316', '#FFE27A', '#FFA726', '#45C88B', '#249C6B'];
     for (let i = 0; i < 42; i++) {
       const piece = document.createElement('div');
       piece.className = 'confetti-piece';

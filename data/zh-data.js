@@ -40,7 +40,7 @@ window.LingoApp.CHARACTERS.zh = {
       mark: 'ˇ',
       pitch: '214 (낮게 내려갔다 올라가기)',
       svgPath: 'M 14 48 Q 48 74 74 68 Q 92 62 106 30',
-      color: '#E85D1A',
+      color: '#EF7316',
       description: '낮게 깔리며 내려갔다가 살짝 올라갑니다. 실제 회화에서는 뒤 글자가 있을 때 낮게 꺾어 내려가기만 하는 반3성이 자주 쓰입니다.',
       examples: [
         { text: '马', reading: 'mǎ', ko: '말(동물)' },
@@ -70,7 +70,7 @@ window.LingoApp.CHARACTERS.zh = {
       mark: '·',
       pitch: '짧고 가볍게 힘 빼고',
       svgPath: 'M 48 45 A 8 8 0 1 0 64 45 A 8 8 0 1 0 48 45',
-      color: '#7A303D',
+      color: '#8C4A27',
       description: '성조 표시 없이 앞 음절에 붙여 가볍고 짧게 발음합니다. 조사(吗, 的, 了)나 가족 호칭 뒷글자에 자주 등장합니다.',
       examples: [
         { text: '吗', reading: 'ma', ko: '~입니까?' },
@@ -175,7 +175,7 @@ window.LingoApp.COURSES.zh = {
       level: 'HSK 1',
       title: '입문 기초 (HSK 1)',
       description: '성조와 기본 인사, 숫자·가족·일상 표현으로 중국어 기초를 다집니다.',
-      color: '#E85D1A',
+      color: '#EF7316',
       darkColor: '#C4490E'
     },
     {
@@ -191,7 +191,7 @@ window.LingoApp.COURSES.zh = {
       level: 'HSK 3',
       title: '중초급 표현 (HSK 3)',
       description: '복합 접속사, 把·被 구문, 결과보어로 자연스러운 의사소통을 완성합니다.',
-      color: '#7A303D',
+      color: '#8C4A27',
       darkColor: '#5A202B'
     }
   ],
@@ -327,7 +327,7 @@ window.LingoApp.COURSES.zh = {
       title: '인사와 자기소개',
       subtitle: '반갑게 인사하고 이름과 국적을 말해 보세요',
       icon: '👋',
-      color: '#E85D1A',
+      color: '#EF7316',
       darkColor: '#C4490E',
       guidebook: {
         summary: '중국어는 주어 + 동사 + 목적어(SVO) 어순을 따릅니다. 시제나 격에 따른 동사 변화가 없어 문장 구조가 매우 직관적입니다.',
@@ -558,7 +558,7 @@ window.LingoApp.COURSES.zh = {
       title: '숫자·가족·음식',
       subtitle: '숫자와 가족 호칭, 좋아하는 음식과 음료를 말해요',
       icon: '🍎',
-      color: '#E85D1A',
+      color: '#EF7316',
       darkColor: '#C4490E',
       guidebook: {
         summary: '중국어에서 수량을 셀 때는 숫자 뒤에 양사(예: 个 gè)를 붙이며, "둘"을 셀 때는 二(èr) 대신 两(liǎng)을 씁니다.',
@@ -789,7 +789,7 @@ window.LingoApp.COURSES.zh = {
       title: '시간·장소·일상',
       subtitle: '시간을 묻고 어디에서 무엇을 하는지 표현해요',
       icon: '⏰',
-      color: '#E85D1A',
+      color: '#EF7316',
       darkColor: '#C4490E',
       guidebook: {
         summary: '중국어는 시간 부사와 장소 표현(在 + 장소)이 동사 앞에 옵니다. "언제 + 어디서 + 무엇을 한다" 순서를 기억하세요.',
@@ -1705,7 +1705,7 @@ window.LingoApp.COURSES.zh = {
       title: '이유·전환·계획',
       subtitle: '복문을 이어 주는 접속사와 미래 계획을 자유롭게 표현해요',
       icon: '🗺️',
-      color: '#7A303D',
+      color: '#8C4A27',
       darkColor: '#5A202B',
       guidebook: {
         summary: 'HSK 3급의 핵심은 두 문장을 논리적으로 잇는 짝꿍 접속사입니다. 因为~所以(인과), 虽然~但是(양보), 如果~就(조건)를 세트처럼 익히세요.',
@@ -1933,7 +1933,7 @@ window.LingoApp.COURSES.zh = {
       title: '把·被 구문과 결과보어',
       subtitle: '대상을 처치하는 把 문장과 피동 被, 동작의 결과를 표현해요',
       icon: '🧩',
-      color: '#7A303D',
+      color: '#8C4A27',
       darkColor: '#5A202B',
       guidebook: {
         summary: '把(bǎ) 구문은 목적어를 동사 앞으로 끌어와 "그 목적어를 어떻게 처리했는지"를 강조합니다. 반드시 동사 뒤에 결과나 방향 등 보어가 붙어야 합니다.',
@@ -2161,7 +2161,7 @@ window.LingoApp.COURSES.zh = {
       title: '직장·여행·감정',
       subtitle: '감정 표현, 여행 준비, 문화와 습관을 자연스럽게 이야기해요',
       icon: '✈️',
-      color: '#7A303D',
+      color: '#8C4A27',
       darkColor: '#5A202B',
       guidebook: {
         summary: 'HSK 3급 마무리 단계에서는 对(duì: ~에 대해)를 활용한 감정·태도 표현과 여행·생활 어휘를 결합해 긴 문장을 구사합니다.',

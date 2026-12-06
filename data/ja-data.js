@@ -205,7 +205,7 @@ window.LingoApp.COURSES.ja = {
       level: 'JLPT N5 기초',
       title: '입문 기초 (JLPT N5 기초)',
       description: '기본 인사와 자기소개, 사물·숫자·일상 동사의 ます형을 배웁니다.',
-      color: '#E85D1A',
+      color: '#EF7316',
       darkColor: '#C4490E'
     },
     {
@@ -221,7 +221,7 @@ window.LingoApp.COURSES.ja = {
       level: 'JLPT N4',
       title: '중초급 표현 (JLPT N4)',
       description: '이유·조건 복문, 가능·수수·수동 표현, 여행과 비즈니스 경어 기초를 완성합니다.',
-      color: '#7A303D',
+      color: '#8C4A27',
       darkColor: '#5A202B'
     }
   ],
@@ -387,7 +387,7 @@ window.LingoApp.COURSES.ja = {
       title: '인사와 자기소개',
       subtitle: '반갑게 인사하고 신분과 국적을 정중히 말해요',
       icon: '👋',
-      color: '#E85D1A',
+      color: '#EF7316',
       darkColor: '#C4490E',
       guidebook: {
         summary: '일본어는 주어 + 목적어 + 서술어(SOV) 어순으로 한국어와 거의 똑같습니다! 문장 끝의 です(~입니다)와 조사 は(는/은), か(입니까?)부터 익혀 봅시다.',
@@ -615,7 +615,7 @@ window.LingoApp.COURSES.ja = {
       title: '사물·숫자·가족',
       subtitle: '지시대명사(これ/それ/あれ)와 가족 호칭, 가격 묻기를 배워요',
       icon: '📖',
-      color: '#E85D1A',
+      color: '#EF7316',
       darkColor: '#C4490E',
       guidebook: {
         summary: '가까운 것은 これ(이것), 상대방 쪽은 それ(그것), 둘 다에게서 먼 것은 あれ(저것)를 씁니다. 명사를 꾸밀 때는 この/その/あの를 씁니다.',
@@ -843,7 +843,7 @@ window.LingoApp.COURSES.ja = {
       title: '시간·이동·일상동사',
       subtitle: '동사의 정중형(〜ます)과 이동·장소 조사를 익혀요',
       icon: '🚃',
-      color: '#E85D1A',
+      color: '#EF7316',
       darkColor: '#C4490E',
       guidebook: {
         summary: '일본어 동사의 정중형은 현재/미래 긍정이 〜ます, 부정이 〜ません, 과거 긍정이 〜ました입니다. 목적어는 を(wo), 행동 장소는 で, 도착지는 に/へ를 씁니다.',
@@ -1755,7 +1755,7 @@ window.LingoApp.COURSES.ja = {
       title: '이유·역접·조건과 계획',
       subtitle: 'ので/のに/たら 조건절과 예정·의지 표현으로 복문을 구사해요',
       icon: '🗺️',
-      color: '#7A303D',
+      color: '#8C4A27',
       darkColor: '#5A202B',
       guidebook: {
         summary: 'JLPT N4에서는 ので(원인), のに(의외의 역접), 〜たら(가정/조건), 〜つもりです(의지/계획)를 활용해 논리적이고 풍부한 복문을 만듭니다.',
@@ -1983,7 +1983,7 @@ window.LingoApp.COURSES.ja = {
       title: '가능·수수·시도·수동',
       subtitle: '가능형, 주고받기(あげる/もらう/くれる), 시도(〜てみる), 수동을 배워요',
       icon: '🧩',
-      color: '#7A303D',
+      color: '#8C4A27',
       darkColor: '#5A202B',
       guidebook: {
         summary: 'N4 문법의 꽃은 가능형(〜ことができます), 시도(〜てみます), 수수 동사 3형제(あげる 주다 / もらう 받다 / くれる 남이 나에게 주다)입니다.',
@@ -2211,7 +2211,7 @@ window.LingoApp.COURSES.ja = {
       title: '직장·여행·경어 기초',
       subtitle: '비즈니스 존경어·겸양어 기초와 해외여행 핵심 표현을 완성해요',
       icon: '✈️',
-      color: '#7A303D',
+      color: '#8C4A27',
       darkColor: '#5A202B',
       guidebook: {
         summary: 'JLPT N4 마무리 단계에서는 윗사람의 행동을 높이는 존경어(いらっしゃる 계시다/가시다/오시다)와 정중한 부탁(お願いします), 여행·직장 어휘를 익힙니다.',

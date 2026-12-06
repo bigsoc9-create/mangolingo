@@ -1,83 +1,83 @@
 :root {
-  --bg: #FAF7F2;
-  --bg-soft: #F1ECE4;
-  --bg-studio: #F3EFE8;
+  --bg: #FFFBF3;
+  --bg-soft: #F7EFE0;
+  --bg-studio: #FBF5E9;
   --card: #FFFFFF;
-  --border: #E8E1D7;
-  --border-strong: #D5CBBF;
-  --text: #1B1816;
-  --text-muted: #6E665E;
+  --border: #EFE2CC;
+  --border-strong: #DEC9A8;
+  --text: #221A12;
+  --text-muted: #766655;
 
-  --accent: #F2541B;
-  --accent-dark: #D4420E;
-  --accent-soft: #FFF0E8;
+  --accent: #EF7316;
+  --accent-dark: #D45D09;
+  --accent-soft: #FFF2DC;
 
   --mint: #249C6B;
-  --mint-bright: #45C88B;
-  --mint-soft: #E5F7EE;
+  --mint-bright: #3EC287;
+  --mint-soft: #E6F8EF;
 
-  --marigold: #FFE27A;
-  --marigold-ink: #5A3D00;
+  --marigold: #FFD95A;
+  --marigold-ink: #4A2C00;
 
-  --burgundy: #6E2C36;
-  --burgundy-soft: #F8ECEE;
+  --burgundy: #8C4A27;
+  --burgundy-soft: #F9EFE8;
 
-  --indigo: #2C5B9C;
-  --indigo-soft: #EDF2FA;
+  --indigo: #2E648E;
+  --indigo-soft: #EBF3F9;
 
   --correct: #1F9363;
   --correct-soft: #E4F7EE;
-  --wrong: #D63E34;
+  --wrong: #D6453A;
   --wrong-soft: #FDECEA;
 
-  --gold: #C98A1A;
-  --gold-soft: #FDF3DF;
-  --persimmon: #F2541B;
+  --gold: #D18812;
+  --gold-soft: #FFF5D8;
+  --persimmon: #EF7316;
 
   --font-serif: "Gowun Batang", "Noto Serif KR", Georgia, serif;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans SC", "Noto Sans JP", sans-serif;
 
-  --shadow-sm: 0 2px 6px rgba(27, 24, 22, 0.05);
-  --shadow: 0 8px 24px rgba(27, 24, 22, 0.07);
-  --shadow-lg: 0 20px 50px rgba(27, 24, 22, 0.14);
+  --shadow-sm: 0 2px 6px rgba(34, 26, 18, 0.05);
+  --shadow: 0 8px 24px rgba(34, 26, 18, 0.07);
+  --shadow-lg: 0 20px 50px rgba(34, 26, 18, 0.14);
   --radius: 18px;
 }
 
 body.dark {
-  --bg: #161311;
-  --bg-soft: #211C19;
-  --bg-studio: #110F0D;
-  --card: #221E1B;
-  --border: #362F2A;
-  --border-strong: #4A413A;
-  --text: #FAF5EE;
-  --text-muted: #A99E93;
+  --bg: #181410;
+  --bg-soft: #231D17;
+  --bg-studio: #13100D;
+  --card: #241E18;
+  --border: #3B3025;
+  --border-strong: #524334;
+  --text: #FDF7EC;
+  --text-muted: #B3A28E;
 
-  --accent: #FF6B2B;
-  --accent-dark: #E05418;
-  --accent-soft: #3B2216;
+  --accent: #FF8F2B;
+  --accent-dark: #E87412;
+  --accent-soft: #3B2814;
 
   --mint: #3DC28B;
   --mint-bright: #45C88B;
-  --mint-soft: #173428;
+  --mint-soft: #163326;
 
-  --marigold: #E5C14D;
-  --marigold-ink: #2C1F00;
+  --marigold: #F0C445;
+  --marigold-ink: #2A1B00;
 
-  --burgundy: #8E3F4B;
-  --burgundy-soft: #331B20;
+  --burgundy: #A85E38;
+  --burgundy-soft: #362216;
 
-  --indigo: #73A1E4;
-  --indigo-soft: #1D283A;
+  --indigo: #78AED8;
+  --indigo-soft: #1B2936;
 
   --correct: #3DC28B;
   --correct-soft: #163326;
-  --wrong: #EB6359;
+  --wrong: #EB685E;
   --wrong-soft: #3B1C1A;
 
-  --gold: #E4A838;
-  --gold-soft: #332915;
-  --persimmon: #FF783D;
+  --gold: #F2B53D;
+  --gold-soft: #362A14;
+  --persimmon: #FF8F2B;
 
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
   --shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
@@ -120,7 +120,7 @@ button {
 }
 
 .top-ribbon {
-  background: var(--accent);
+  background: linear-gradient(95deg, #E86712 0%, #F58F1E 56%, #FFB52E 100%);
   color: #ffffff;
   padding: 8px 20px;
 }
@@ -139,16 +139,17 @@ button {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: -0.1px;
+  text-shadow: 0 1px 2px rgba(90, 36, 0, 0.18);
 }
 
 .ribbon-cta-pill {
-  background: #ffffff;
-  color: var(--text);
+  background: #FFFDF8;
+  color: #9E4306;
   font-size: 12px;
   font-weight: 800;
   padding: 5px 14px;
   border-radius: 999px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 2px 6px rgba(34, 26, 18, 0.12);
   transition: transform 0.1s ease;
 }
 
@@ -160,13 +161,13 @@ button {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 253, 248, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
 
 body.dark .top-header {
-  background: rgba(34, 30, 27, 0.94);
+  background: rgba(36, 30, 24, 0.94);
 }
 
 .top-header-inner {
@@ -189,18 +190,24 @@ body.dark .top-header {
 .brand-logo {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 23px;
+  gap: 8px;
+  font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.5px;
   color: var(--text);
 }
 
-.brand-plus {
-  color: var(--accent);
-  font-size: 26px;
-  font-weight: 900;
-  line-height: 1;
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand-wordmark {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .header-nav {
@@ -380,7 +387,7 @@ body.dark .top-header {
 
 /* ==================== BUTTONS (PILL CTA & CLEAN STUDIO) ==================== */
 .btn-primary {
-  background: var(--accent);
+  background: linear-gradient(135deg, #FF932B 0%, #EF6A14 100%);
   color: #ffffff;
   font-weight: 800;
   font-size: 14px;
@@ -388,11 +395,12 @@ body.dark .top-header {
   border-radius: 999px;
   border: 1px solid var(--accent-dark);
   box-shadow: var(--shadow-sm);
-  transition: background 0.14s ease, transform 0.08s ease;
+  transition: background 0.14s ease, box-shadow 0.14s ease, transform 0.08s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-dark);
+  background: linear-gradient(135deg, #F0821B 0%, #D45D09 100%);
+  box-shadow: 0 6px 18px rgba(239, 115, 22, 0.24);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -451,7 +459,7 @@ body.dark .top-header {
 
 /* ==================== EDITORIAL HERO & BENTO ==================== */
 .editorial-hero {
-  background: var(--card);
+  background: linear-gradient(145deg, var(--card) 58%, #FFF6E2 100%);
   border: 1px solid var(--border);
   border-radius: 24px;
   padding: 28px;
@@ -461,6 +469,10 @@ body.dark .top-header {
   grid-template-columns: 1.05fr 0.95fr;
   gap: 24px;
   align-items: center;
+}
+
+body.dark .editorial-hero {
+  background: linear-gradient(145deg, var(--card) 60%, #2B2216 100%);
 }
 
 .hero-eyebrow {
@@ -579,7 +591,7 @@ body.dark .top-header {
 
 .bento-marigold {
   grid-column: 1 / -1;
-  background: var(--marigold);
+  background: linear-gradient(135deg, #FFE47A 0%, #FFC238 100%);
   color: var(--marigold-ink);
   min-height: 120px;
 }
@@ -597,13 +609,13 @@ body.dark .top-header {
 }
 
 .bento-mint {
-  background: var(--mint-bright);
-  color: #083320;
+  background: linear-gradient(135deg, #4FD194 0%, #249C6B 100%);
+  color: #ffffff;
 }
 
 .bento-burgundy {
-  background: var(--burgundy);
-  color: #FAF4EC;
+  background: linear-gradient(135deg, #9C532B 0%, #73391B 100%);
+  color: #FFF8EE;
 }
 
 .bento-tag {
@@ -655,7 +667,7 @@ body.dark .top-header {
 
 .xp-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), #FF9B42);
+  background: linear-gradient(90deg, #EF6A14 0%, #FFA726 65%, #FFD659 100%);
   border-radius: 999px;
   transition: width 0.35s ease;
 }
@@ -1090,7 +1102,7 @@ body.dark .top-header {
 
 .lesson-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), #FF9B42);
+  background: linear-gradient(90deg, #EF6A14 0%, #FFA726 65%, #FFD659 100%);
   border-radius: 999px;
   transition: width 0.3s ease;
 }
@@ -3245,7 +3257,7 @@ body.dark .top-header {
 }
 
 .toast {
-  background: #1B1816;
+  background: #221A12;
   color: #ffffff;
   padding: 11px 16px;
   border-radius: 999px;
@@ -3421,8 +3433,9 @@ body.dark .top-header {
     font-size: 19px;
     white-space: nowrap;
   }
-  .brand-plus {
-    font-size: 22px;
+  .brand-mark {
+    width: 26px;
+    height: 26px;
   }
   .header-right {
     gap: 5px;
