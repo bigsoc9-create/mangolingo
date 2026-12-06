@@ -51,8 +51,8 @@ window.LingoApp.Storage = (function () {
         lastLossAt: null
       },
       progress: {
-        zh: { completedLessons: {}, mastery: {}, writtenChars: {} },
-        ja: { completedLessons: {}, mastery: {}, writtenChars: {} }
+        zh: { completedLessons: {}, mastery: {}, writtenChars: {}, composedSentences: {} },
+        ja: { completedLessons: {}, mastery: {}, writtenChars: {}, composedSentences: {} }
       },
       examHistory: {}
     };
@@ -82,6 +82,7 @@ window.LingoApp.Storage = (function () {
           out.progress[cid].completedLessons = saved.progress[cid].completedLessons || {};
           out.progress[cid].mastery = saved.progress[cid].mastery || {};
           out.progress[cid].writtenChars = saved.progress[cid].writtenChars || {};
+          out.progress[cid].composedSentences = saved.progress[cid].composedSentences || {};
         }
       });
     }
@@ -207,7 +208,8 @@ window.LingoApp.Storage = (function () {
       if (!p) return false;
       return Object.keys(p.completedLessons || {}).length > 0 ||
         Object.keys(p.mastery || {}).length > 0 ||
-        Object.keys(p.writtenChars || {}).length > 0;
+        Object.keys(p.writtenChars || {}).length > 0 ||
+        Object.keys(p.composedSentences || {}).length > 0;
     });
   }
 
@@ -257,13 +259,17 @@ window.LingoApp.Storage = (function () {
     const unit = course.units[unitIndex];
     if (!unit) return false;
 
-    // Allow jumping to Lesson 1 of each Section entry (Unit 0, 3, 6) so HSK2/3 or N4 learners can start at their level
-    if (lessonIndex === 0 && (unitIndex === 0 || unitIndex === 3 || unitIndex === 6)) {
+    const prevUnit = unitIndex > 0 ? course.units[unitIndex - 1] : null;
+
+    // Allow jumping to Lesson 1 of each Section entry or each section's first Vocab Expansion track
+    if (lessonIndex === 0 && (!prevUnit || prevUnit.sectionId !== unit.sectionId)) {
+      return true;
+    }
+    if (lessonIndex === 0 && unit.isVocabUnit && (!prevUnit || !prevUnit.isVocabUnit || prevUnit.sectionId !== unit.sectionId)) {
       return true;
     }
 
     if (lessonIndex === 0) {
-      const prevUnit = course.units[unitIndex - 1];
       if (!prevUnit) return true;
       // Unlock next unit if previous unit has at least 4 lessons completed (or final lesson completed)
       const completedInPrev = [0, 1, 2, 3, 4].filter(function (li) {
@@ -462,6 +468,63 @@ window.LingoApp.Storage = (function () {
     return (s.progress[courseId] && s.progress[courseId].writtenChars) || {};
   }
 
+  function composeStatusRank(status) {
+    const ranks = { exact: 4, reading_match: 3, self_passed: 2, close: 1, wrong: 0 };
+    return ranks[status] || 0;
+  }
+
+  function recordComposition(courseId, sentenceId, result) {
+    if (!sentenceId || !courseId || !result) return null;
+    const s = getState();
+    syncDailyRollover();
+    if (!s.progress[courseId]) {
+      s.progress[courseId] = { completedLessons: {}, mastery: {}, writtenChars: {}, composedSentences: {} };
+    }
+    if (!s.progress[courseId].composedSentences || typeof s.progress[courseId].composedSentences !== 'object') {
+      s.progress[courseId].composedSentences = {};
+    }
+    const map = s.progress[courseId].composedSentences;
+    const prev = map[sentenceId] || { count: 0, passed: false, bestStatus: 'wrong', lastInput: '', updatedAt: 0 };
+    const nextStatus = result.status || (result.passed ? 'exact' : 'wrong');
+    const bestStatus = composeStatusRank(nextStatus) >= composeStatusRank(prev.bestStatus)
+      ? nextStatus
+      : prev.bestStatus;
+
+    const entry = {
+      count: (prev.count || 0) + 1,
+      passed: Boolean(prev.passed || result.passed),
+      bestStatus: bestStatus,
+      lastInput: String(result.input || '').slice(0, 200),
+      updatedAt: Date.now()
+    };
+    map[sentenceId] = entry;
+
+    if (result.passed) {
+      const today = todayStr();
+      const yesterday = yesterdayStr();
+      const xp = 5;
+      s.stats.totalXp += xp;
+      s.stats.dailyXp += xp;
+      s.stats.history[today] = (s.stats.history[today] || 0) + xp;
+      if (s.stats.lastStudyDate === today) {
+        if (s.stats.streak === 0) s.stats.streak = 1;
+      } else if (s.stats.lastStudyDate === yesterday) {
+        s.stats.streak += 1;
+      } else {
+        s.stats.streak = 1;
+      }
+      s.stats.lastStudyDate = today;
+    }
+
+    save();
+    return entry;
+  }
+
+  function getComposedSentences(courseId) {
+    const s = getState();
+    return (s.progress[courseId] && s.progress[courseId].composedSentences) || {};
+  }
+
   function consumeHeart() {
     const s = getState();
     return s.hearts.max;
@@ -611,6 +674,8 @@ window.LingoApp.Storage = (function () {
     getExamHistory: getExamHistory,
     recordWritingPractice: recordWritingPractice,
     getWrittenChars: getWrittenChars,
+    recordComposition: recordComposition,
+    getComposedSentences: getComposedSentences,
     consumeHeart: consumeHeart,
     refillHearts: refillHearts,
     syncHeartsRegen: syncHeartsRegen,

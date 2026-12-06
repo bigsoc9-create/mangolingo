@@ -497,11 +497,97 @@ window.LingoApp.Engine = (function () {
     return { correct: false, note: '' };
   }
 
+  function getVocabUnitSlice(unit, lessonIndex) {
+    const vocab = (unit && Array.isArray(unit.vocab)) ? unit.vocab : [];
+    if (!vocab.length) return [];
+    const totalSteps = 5;
+    let cursor = 0;
+    for (let i = 0; i < totalSteps; i++) {
+      const remaining = vocab.length - cursor;
+      const stepsLeft = totalSteps - i;
+      const size = Math.ceil(remaining / stepsLeft);
+      const chunk = vocab.slice(cursor, cursor + size);
+      cursor += size;
+      if (i === lessonIndex) return chunk;
+    }
+    return vocab.slice(0, Math.ceil(vocab.length / totalSteps));
+  }
+
+  function getUnitLessonMeta(unit, lessonIndex) {
+    const idx = Math.max(0, Math.min(4, Number(lessonIndex) || 0));
+    if (!unit || !unit.isVocabUnit) {
+      return LESSON_META[idx] || LESSON_META[0];
+    }
+    const slice = getVocabUnitSlice(unit, idx);
+    const preview = slice.slice(0, 3).map(function (v) { return v.text; }).join(' · ');
+    const stages = ['1단계 · 어휘 A', '2단계 · 어휘 B', '3단계 · 어휘 C', '4단계 · 어휘 D', '5단계 · 어휘 E'];
+    return {
+      index: idx,
+      stage: stages[idx],
+      title: idx === 4
+        ? '필수 어휘 세트 5 & 단원 종합 (' + slice.length + '단어)'
+        : ('필수 어휘 세트 ' + (idx + 1) + ' (' + slice.length + '단어)'),
+      subtitle: (preview ? preview + ' 등 ' : '') + slice.length + '개 어휘를 듣고 뜻·병음까지 집중 익혀요',
+      xp: idx === 4 ? 30 : 20,
+      isChallenge: idx === 4
+    };
+  }
+
+  function generateVocabUnitLesson(courseId, unit, lessonIndex) {
+    const allVocab = getAllVocab(courseId);
+    const slice = getVocabUnitSlice(unit, lessonIndex);
+    const safePool = slice.length ? slice : unit.vocab;
+    const half = Math.max(1, Math.ceil(safePool.length / 2));
+    const groupA = safePool.slice(0, half);
+    const groupB = safePool.slice(half);
+    const activeB = groupB.length ? groupB : groupA;
+    const meta = getUnitLessonMeta(unit, lessonIndex);
+    const questions = [];
+
+    questions.push(makeVocabIntro(groupA, '필수 어휘 1/2'));
+    questions.push(makeVocabChoice(groupA[0], allVocab, 'targetToKo'));
+    questions.push(makeVocabChoice(groupA[1 % groupA.length], allVocab, 'targetToKo'));
+    questions.push(makeListenSelectVocab(groupA[2 % groupA.length], allVocab));
+
+    questions.push(makeVocabIntro(activeB, '필수 어휘 2/2'));
+    questions.push(makeVocabChoice(activeB[0], allVocab, 'koToTarget'));
+    questions.push(makeVocabChoice(activeB[1 % activeB.length], allVocab, 'koToTarget'));
+    questions.push(makeListenSelectVocab(activeB[2 % activeB.length], allVocab));
+
+    questions.push(makeMatchPairs(pickDistinctVocab(safePool, Math.min(4, safePool.length), null)));
+    questions.push(makeTypeReading(courseId, groupA[groupA.length - 1]));
+    questions.push(makeTypeReading(courseId, activeB[activeB.length - 1]));
+
+    if (lessonIndex === 4 && unit.vocab.length > safePool.length) {
+      const earlierVocab = unit.vocab.slice(0, unit.vocab.length - safePool.length);
+      const reviewPool = earlierVocab.length >= 4 ? earlierVocab : unit.vocab;
+      questions.push(makeVocabChoice(reviewPool[0], allVocab, 'targetToKo'));
+      questions.push(makeMatchPairs(pickDistinctVocab(reviewPool, Math.min(4, reviewPool.length), null)));
+    }
+
+    return {
+      id: unit.id + '-l' + lessonIndex,
+      mode: 'lesson',
+      courseId: courseId,
+      unitId: unit.id,
+      unitTitle: unit.title,
+      lessonIndex: lessonIndex,
+      title: unit.number + '단원 · ' + meta.title,
+      subtitle: meta.subtitle,
+      xpReward: meta.xp,
+      isChallenge: meta.isChallenge,
+      questions: questions
+    };
+  }
+
   function generateLesson(courseId, unitId, lessonIndex) {
     const course = getCourse(courseId);
     if (!course) throw new Error('Unknown course: ' + courseId);
     const unit = course.units.find(function (u) { return u.id === unitId; });
     if (!unit) throw new Error('Unknown unit: ' + unitId);
+    if (unit.isVocabUnit) {
+      return generateVocabUnitLesson(courseId, unit, lessonIndex);
+    }
 
     const allVocab = getAllVocab(courseId);
     const allSentences = getAllSentences(courseId);
@@ -605,15 +691,32 @@ window.LingoApp.Engine = (function () {
     });
 
     let units = course.units.filter(function (u) { return studiedUnitIds[u.id]; });
+    const coreUnits = course.units.filter(function (u) { return u.sentences && u.sentences.length > 0; });
     if (!units.length) {
-      units = course.units.slice(0, 3);
+      units = coreUnits.slice(0, 3);
     }
     const vocab = [];
     const sentences = [];
+    const seenVocab = {};
+    const seenSentences = {};
     units.forEach(function (u) {
-      u.vocab.forEach(function (v) { vocab.push(v); });
-      u.sentences.forEach(function (s) { sentences.push(s); });
+      u.vocab.forEach(function (v) {
+        if (!seenVocab[v.id]) { seenVocab[v.id] = true; vocab.push(v); }
+      });
+      u.sentences.forEach(function (s) {
+        if (!seenSentences[s.id]) { seenSentences[s.id] = true; sentences.push(s); }
+      });
     });
+    if (vocab.length < 8 || sentences.length < 4) {
+      coreUnits.slice(0, 3).forEach(function (u) {
+        u.vocab.forEach(function (v) {
+          if (!seenVocab[v.id]) { seenVocab[v.id] = true; vocab.push(v); }
+        });
+        u.sentences.forEach(function (s) {
+          if (!seenSentences[s.id]) { seenSentences[s.id] = true; sentences.push(s); }
+        });
+      });
+    }
     return { vocab: vocab, sentences: sentences };
   }
 
@@ -935,6 +1038,8 @@ window.LingoApp.Engine = (function () {
 
   return {
     LESSON_META: LESSON_META,
+    getUnitLessonMeta: getUnitLessonMeta,
+    getAllVocab: getAllVocab,
     generateLesson: generateLesson,
     generateMistakeLesson: generateMistakeLesson,
     generateQuickReviewLesson: generateQuickReviewLesson,

@@ -7,6 +7,7 @@ window.LingoApp.UI = (function () {
   const Cloud = window.LingoApp.Cloud;
   const Exam = window.LingoApp.Exam;
   const Writing = window.LingoApp.Writing;
+  const Compose = window.LingoApp.Compose;
 
   function svgIcon(paths) {
     return '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
@@ -54,6 +55,13 @@ window.LingoApp.UI = (function () {
   let dictMode = 'list'; // list | flashcard
   let flashIndex = 0;
   let flashFlipped = false;
+  let composeLevel = 'all';
+  let composeStatus = 'all'; // all | unpassed | review | passed
+  let composeMode = 'studio'; // studio | list
+  let composeSelectedId = null;
+  let composeInput = '';
+  let composeResult = null;
+  let composeHints = { vocab: false, grammar: false, reading: false };
 
   // Active lesson & exam state
   let runner = null;
@@ -265,11 +273,11 @@ window.LingoApp.UI = (function () {
       const u = course.units[uIdx];
       for (let lIdx = 0; lIdx < 5; lIdx++) {
         if (Storage.isLessonUnlocked(courseId, uIdx, lIdx) && !Storage.isLessonCompleted(courseId, u.id, lIdx)) {
-          return { unit: u, unitIndex: uIdx, lessonIndex: lIdx, meta: Engine.LESSON_META[lIdx] };
+          return { unit: u, unitIndex: uIdx, lessonIndex: lIdx, meta: Engine.getUnitLessonMeta(u, lIdx) };
         }
       }
     }
-    return { unit: course.units[0], unitIndex: 0, lessonIndex: 0, meta: Engine.LESSON_META[0] };
+    return { unit: course.units[0], unitIndex: 0, lessonIndex: 0, meta: Engine.getUnitLessonMeta(course.units[0], 0) };
   }
 
   function startNextRecommendedLesson() {
@@ -361,12 +369,14 @@ window.LingoApp.UI = (function () {
         const unitPct = Math.round((unitDone / 5) * 100);
 
         html +=
-          '<div class="unit-card" style="--unit-color:' + unit.color + '">' +
+          '<div class="unit-card' + (unit.isVocabUnit ? ' vocab-unit-card' : '') + '" style="--unit-color:' + unit.color + '">' +
             '<div class="unit-card-head">' +
               '<div class="unit-head-left">' +
                 '<div class="unit-icon-box">' + String(unit.number).padStart(2, '0') + '</div>' +
                 '<div>' +
-                  '<div class="unit-eyebrow">UNIT ' + String(unit.number).padStart(2, '0') + '</div>' +
+                  '<div class="unit-eyebrow">UNIT ' + String(unit.number).padStart(2, '0') +
+                    (unit.isVocabUnit ? ' <span class="vocab-unit-badge">공식 어휘 확장 · ' + unit.vocab.length + '단어</span>' : '') +
+                  '</div>' +
                   '<h3>' + esc(unit.title) + '</h3>' +
                   '<p>' + esc(unit.subtitle) + '</p>' +
                 '</div>' +
@@ -379,7 +389,8 @@ window.LingoApp.UI = (function () {
             '<div class="unit-mini-bar"><div class="unit-mini-fill" style="width:' + unitPct + '%;background:' + unit.color + '"></div></div>' +
             '<div class="staircase-list">';
 
-        Engine.LESSON_META.forEach(function (meta, lIdx) {
+        for (let lIdx = 0; lIdx < 5; lIdx++) {
+          const meta = Engine.getUnitLessonMeta(unit, lIdx);
           const unlocked = Storage.isLessonUnlocked(course.id, uIdx, lIdx);
           const key = Storage.makeLessonKey(unit.id, lIdx);
           const comp = s.progress[course.id].completedLessons[key];
@@ -413,7 +424,7 @@ window.LingoApp.UI = (function () {
               '</div>' +
               '<div class="stair-action-chip">' + statusChip + '</div>' +
             '</button>';
-        });
+        }
 
         html += '</div></div>';
       });
@@ -434,6 +445,12 @@ window.LingoApp.UI = (function () {
           dictStatus = 'all';
           flashIndex = 0;
           flashFlipped = false;
+          composeLevel = 'all';
+          composeStatus = 'all';
+          composeSelectedId = null;
+          composeInput = '';
+          composeResult = null;
+          composeHints = { vocab: false, grammar: false, reading: false };
           renderAll();
           const c = window.LingoApp.COURSES[cid];
           showToast(c.name + ' (' + c.levelBadge + ') 코스로 전환했습니다.');
@@ -495,28 +512,30 @@ window.LingoApp.UI = (function () {
     document.getElementById('guidebook-title').textContent = 'UNIT ' + String(unit.number).padStart(2, '0') + ' · ' + unit.title;
 
     let html = '<p style="font-size:15px;line-height:1.6;margin-top:0">' + esc(unit.guidebook.summary) + '</p>';
-    html += '<h3 style="margin:18px 0 10px">핵심 문법 포인트</h3>';
-
-    unit.guidebook.grammarPoints.forEach(function (gp) {
-      html +=
-        '<div class="grammar-card">' +
-          '<div class="grammar-pattern">' + esc(gp.pattern) + '</div>' +
-          '<div style="font-size:13px;font-weight:700;margin:4px 0">' + esc(gp.meaning) + '</div>' +
-          '<p style="font-size:13px;color:var(--text-muted);margin:6px 0 0;line-height:1.5">' + esc(gp.explanation) + '</p>';
-
-      gp.examples.forEach(function (ex) {
+    const grammarPoints = (unit.guidebook && unit.guidebook.grammarPoints) || [];
+    if (grammarPoints.length > 0) {
+      html += '<h3 style="margin:18px 0 10px">핵심 문법 포인트</h3>';
+      grammarPoints.forEach(function (gp) {
         html +=
-          '<div class="grammar-example">' +
-            '<div>' +
-              '<div style="font-weight:800;font-size:16px">' + esc(ex.target) + '</div>' +
-              '<div style="font-size:12px;color:var(--indigo);font-weight:700">' + esc(ex.reading) + '</div>' +
-              '<div style="font-size:13px;color:var(--text-muted)">' + esc(ex.ko) + '</div>' +
-            '</div>' +
-            '<button class="audio-btn" style="width:40px;height:40px;font-size:16px" data-speak="' + esc(ex.target) + '" aria-label="예문 듣기">' + ICONS.speaker + '</button>' +
-          '</div>';
+          '<div class="grammar-card">' +
+            '<div class="grammar-pattern">' + esc(gp.pattern) + '</div>' +
+            '<div style="font-size:13px;font-weight:700;margin:4px 0">' + esc(gp.meaning) + '</div>' +
+            '<p style="font-size:13px;color:var(--text-muted);margin:6px 0 0;line-height:1.5">' + esc(gp.explanation) + '</p>';
+
+        gp.examples.forEach(function (ex) {
+          html +=
+            '<div class="grammar-example">' +
+              '<div>' +
+                '<div style="font-weight:800;font-size:16px">' + esc(ex.target) + '</div>' +
+                '<div style="font-size:12px;color:var(--indigo);font-weight:700">' + esc(ex.reading) + '</div>' +
+                '<div style="font-size:13px;color:var(--text-muted)">' + esc(ex.ko) + '</div>' +
+              '</div>' +
+              '<button class="audio-btn" style="width:40px;height:40px;font-size:16px" data-speak="' + esc(ex.target) + '" aria-label="예문 듣기">' + ICONS.speaker + '</button>' +
+            '</div>';
+        });
+        html += '</div>';
       });
-      html += '</div>';
-    });
+    }
 
     html += '<h3 style="margin:20px 0 10px">이 단원의 핵심 단어 (' + unit.vocab.length + '개)</h3><div class="dict-list">';
     unit.vocab.forEach(function (v) {
@@ -995,6 +1014,486 @@ window.LingoApp.UI = (function () {
     });
   }
 
+  // ==================== COMPOSE TAB ====================
+  function renderComposeTab() {
+    const s = Storage.getState();
+    const course = getCourse();
+    const view = document.getElementById('main-view');
+    if (!Compose) {
+      view.innerHTML = '<div class="empty-state">작문 모듈을 불러올 수 없습니다.</div>';
+      return;
+    }
+
+    const allItems = Compose.getItems(s.activeCourse);
+    const composedMap = Storage.getComposedSentences(s.activeCourse);
+    const sectionMap = {};
+    course.sections.forEach(function (sec) {
+      sectionMap[sec.id] = sec;
+    });
+    if (composeLevel !== 'all' && !sectionMap[composeLevel]) {
+      composeLevel = 'all';
+    }
+
+    const secStats = {};
+    course.sections.forEach(function (sec) {
+      secStats[sec.id] = { count: 0, passed: 0 };
+    });
+    allItems.forEach(function (it) {
+      const rec = composedMap[it.id];
+      if (secStats[it.sectionId]) {
+        secStats[it.sectionId].count += 1;
+        if (rec && rec.passed) secStats[it.sectionId].passed += 1;
+      }
+    });
+
+    const scopeItems = composeLevel === 'all'
+      ? allItems
+      : allItems.filter(function (it) { return it.sectionId === composeLevel; });
+
+    let scopePassed = 0;
+    scopeItems.forEach(function (it) {
+      if (composedMap[it.id] && composedMap[it.id].passed) scopePassed += 1;
+    });
+    const scopePct = scopeItems.length ? Math.round((scopePassed / scopeItems.length) * 100) : 0;
+    const activeSec = composeLevel !== 'all' ? sectionMap[composeLevel] : null;
+
+    const filtered = scopeItems.filter(function (it) {
+      const rec = composedMap[it.id];
+      const isPassed = Boolean(rec && rec.passed);
+      const isReview = !isPassed && Boolean(rec && rec.count > 0);
+      if (composeStatus === 'passed' && !isPassed) return false;
+      if (composeStatus === 'review' && !isReview) return false;
+      if (composeStatus === 'unpassed' && isPassed) return false;
+      return true;
+    });
+
+    let html =
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
+        '<div>' +
+          '<h2 style="margin:0">' + esc(course.name) + ' 직접 작문 스튜디오</h2>' +
+          '<p class="side-subtext" style="margin:4px 0 0">한국어 제시문을 보고 목표 언어로 직접 문장을 써 보세요. (한자·병음 / 한자·가나·로마자 모두 인식)</p>' +
+        '</div>' +
+        '<div class="subtabs" style="margin:0">' +
+          '<button class="subtab-btn ' + (composeMode === 'studio' ? 'active' : '') + '" data-cmode="studio">직접 작문</button>' +
+          '<button class="subtab-btn ' + (composeMode === 'list' ? 'active' : '') + '" data-cmode="list">문항 목록 (' + filtered.length + ')</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dict-level-tabs" role="tablist" aria-label="급수별 작문">' +
+        '<button type="button" class="dict-level-tab ' + (composeLevel === 'all' ? 'active' : '') + '" data-clevel="all">' +
+          '<span>전체</span><span class="dict-level-count">' + allItems.length + '</span>' +
+        '</button>';
+
+    course.sections.forEach(function (sec) {
+      const cnt = secStats[sec.id] ? secStats[sec.id].count : 0;
+      html +=
+        '<button type="button" class="dict-level-tab ' + (composeLevel === sec.id ? 'active' : '') + '" data-clevel="' + esc(sec.id) + '">' +
+          '<span class="dict-level-dot" style="background:' + esc(sec.color) + '"></span>' +
+          '<span>' + esc(sec.level) + '</span>' +
+          '<span class="dict-level-count">' + cnt + '</span>' +
+        '</button>';
+    });
+    html += '</div>';
+
+    html +=
+      '<div class="dict-level-summary">' +
+        '<div class="dict-level-summary-top">' +
+          '<strong>' + (activeSec ? esc(activeSec.level + ' · ' + activeSec.title) : '전체 급수 작문') + '</strong>' +
+          '<div class="dict-level-summary-meta">' +
+            '<span>완료 ' + scopePassed + ' / ' + scopeItems.length + ' (' + scopePct + '%)</span>' +
+            '<select id="compose-status-select" class="compose-status-select" aria-label="작문 상태 필터">' +
+              '<option value="all" ' + (composeStatus === 'all' ? 'selected' : '') + '>전체 문항</option>' +
+              '<option value="unpassed" ' + (composeStatus === 'unpassed' ? 'selected' : '') + '>미완료만</option>' +
+              '<option value="review" ' + (composeStatus === 'review' ? 'selected' : '') + '>재도전 필요</option>' +
+              '<option value="passed" ' + (composeStatus === 'passed' ? 'selected' : '') + '>완료만</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + scopePct + '%;background:' + (activeSec ? esc(activeSec.color) : 'var(--accent)') + '"></div></div>' +
+      '</div>';
+
+    if (!filtered.length) {
+      html += '<div class="empty-state">선택한 조건에 해당하는 작문 문항이 없습니다. 상태 필터를 "전체 문항"으로 바꿔 보세요.</div>';
+      view.innerHTML = html;
+      wireComposeStaticEvents([]);
+      return;
+    }
+
+    let currentIdx = filtered.findIndex(function (it) { return it.id === composeSelectedId; });
+    if (currentIdx === -1) {
+      const firstUnpassed = filtered.findIndex(function (it) {
+        return !(composedMap[it.id] && composedMap[it.id].passed);
+      });
+      currentIdx = firstUnpassed !== -1 ? firstUnpassed : 0;
+      composeSelectedId = filtered[currentIdx].id;
+    }
+    const item = filtered[currentIdx];
+    const rec = composedMap[item.id];
+    const showReading = Boolean(s.settings.showReading);
+
+    if (composeMode === 'list') {
+      html += '<div class="compose-list">';
+      filtered.forEach(function (it) {
+        const r = composedMap[it.id];
+        const statusCls = (r && r.passed) ? 'is-passed' : ((r && r.count > 0) ? 'is-review' : 'is-new');
+        const statusTxt = (r && r.passed) ? '완료' : ((r && r.count > 0) ? '복습' : '미완료');
+        html +=
+          '<button type="button" class="compose-list-item ' + (it.id === composeSelectedId ? 'active' : '') + '" data-cpick="' + esc(it.id) + '">' +
+            '<div class="compose-list-top">' +
+              '<div class="compose-list-badges">' +
+                '<span class="compose-sec-pill" style="background:' + esc(it.sectionColor) + '">' + esc(it.sectionLevel) + '</span>' +
+                '<span class="compose-tag-pill">' + esc(it.unitTitle) + '</span>' +
+                (it.grammarTag ? '<span class="compose-tag-pill">' + esc(it.grammarTag) + '</span>' : '') +
+              '</div>' +
+              '<span class="compose-status-badge ' + statusCls + '">' + statusTxt + '</span>' +
+            '</div>' +
+            '<div class="compose-list-ko">' + esc(it.ko) + '</div>' +
+            (r && r.lastInput ? '<div class="compose-list-last">내 작문: ' + esc(r.lastInput) + '</div>' : '') +
+          '</button>';
+      });
+      html += '</div>';
+      view.innerHTML = html;
+      wireComposeStaticEvents(filtered);
+      view.querySelectorAll('[data-cpick]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          composeSelectedId = btn.dataset.cpick;
+          composeMode = 'studio';
+          composeInput = '';
+          composeResult = null;
+          composeHints = { vocab: false, grammar: false, reading: false };
+          renderComposeTab();
+        });
+      });
+      return;
+    }
+
+    // Studio Mode
+    const isZh = s.activeCourse === 'zh';
+    const placeholder = isZh
+      ? '중국어(한자) 또는 병음(예: wo xiang he cha)을 직접 입력해 보세요...'
+      : '일본어(한자·가나) 또는 로마자(예: watashi wa gakusei desu)를 직접 입력해 보세요...';
+
+    html +=
+      '<div class="compose-studio-card">' +
+        '<div class="compose-studio-head">' +
+          '<div class="compose-list-badges">' +
+            '<span class="compose-sec-pill" style="background:' + esc(item.sectionColor) + '">' + esc(item.sectionLevel) + '</span>' +
+            '<span class="compose-tag-pill">' + esc(item.unitTitle) + '</span>' +
+            (item.grammarTag ? '<span class="compose-tag-pill">' + esc(item.grammarTag) + '</span>' : '') +
+            (rec && rec.passed ? '<span class="compose-status-badge is-passed">완료됨</span>' : '') +
+          '</div>' +
+          '<div class="compose-nav-controls">' +
+            '<span class="compose-counter">' + (currentIdx + 1) + ' / ' + filtered.length + '</span>' +
+            '<button type="button" class="btn-secondary compose-nav-btn" id="compose-prev-btn">이전</button>' +
+            '<button type="button" class="btn-secondary compose-nav-btn" id="compose-rand-btn">랜덤</button>' +
+            '<button type="button" class="btn-secondary compose-nav-btn" id="compose-next-btn">다음</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="compose-prompt-box">' +
+          '<div class="compose-prompt-eyebrow">' + (isZh ? '한국어를 보고 중국어로 직접 작문해 보세요' : '한국어를 보고 일본어로 직접 작문해 보세요') + '</div>' +
+          '<div class="compose-prompt-ko">' + esc(item.ko) + '</div>' +
+        '</div>' +
+
+        '<div class="compose-hint-bar">' +
+          '<button type="button" class="compose-hint-toggle ' + (composeHints.vocab ? 'active' : '') + '" data-chint="vocab">어휘 힌트 (' + item.tokens.length + ')</button>' +
+          '<button type="button" class="compose-hint-toggle ' + (composeHints.grammar ? 'active' : '') + '" data-chint="grammar">문법 포인트</button>' +
+          '<button type="button" class="compose-hint-toggle ' + (composeHints.reading ? 'active' : '') + '" data-chint="reading">발음 힌트</button>' +
+        '</div>';
+
+    if (composeHints.vocab && item.tokens.length) {
+      html += '<div class="compose-hint-box"><div class="compose-hint-label">눌러서 입력창에 바로 넣기</div><div class="compose-hint-chips">';
+      item.tokens.forEach(function (tk) {
+        const rd = Compose.getTokenReading(s.activeCourse, tk);
+        html += '<button type="button" class="compose-hint-chip" data-insert-token="' + esc(tk) + '">' +
+          '<span>' + esc(tk) + '</span>' +
+          (showReading && rd ? '<small>' + esc(rd) + '</small>' : '') +
+        '</button>';
+      });
+      html += '</div></div>';
+    }
+
+    if (composeHints.grammar) {
+      html += '<div class="compose-hint-box">' +
+        '<div class="compose-hint-label">핵심 문법 · ' + esc(item.grammarTag || '기본 문형') + '</div>' +
+        '<p class="compose-hint-text">' + esc(item.grammarExplain || '한국어 뜻의 핵심 어순과 조사·보어를 먼저 떠올려 문장을 연결해 보세요.') + '</p>' +
+      '</div>';
+    }
+
+    if (composeHints.reading) {
+      html += '<div class="compose-hint-box">' +
+        '<div class="compose-hint-label">전체 문장 발음 가이드</div>' +
+        '<div class="compose-hint-reading">' + esc(item.reading) + '</div>' +
+      '</div>';
+    }
+
+    html +=
+        '<div class="compose-input-wrap">' +
+          '<textarea id="compose-input" class="compose-textarea" rows="2" placeholder="' + esc(placeholder) + '">' + esc(composeInput) + '</textarea>' +
+          '<div class="compose-input-foot">' +
+            '<span>' + (isZh ? '성조 기호·띄어쓰기 없이 병음만 입력해도 채점됩니다.' : '한자, 히라가나 또는 로마자 입력 모두 채점됩니다.') + ' · Enter 채점/다음 (줄바꿈 Shift+Enter)</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="compose-actions">' +
+          '<button type="button" class="btn-primary" id="compose-grade-btn" ' + (composeInput.trim() ? '' : 'disabled') + '>채점하기</button>' +
+          '<button type="button" class="btn-secondary" id="compose-reveal-btn">모범 답안 보기</button>' +
+          '<button type="button" class="btn-secondary" id="compose-clear-btn" ' + (composeInput ? '' : 'disabled') + '>지우기</button>' +
+        '</div>';
+
+    if (composeResult) {
+      const fbCls = composeResult.passed ? 'is-pass' : (composeResult.status === 'close' ? 'is-close' : 'is-wrong');
+      html +=
+        '<div class="compose-feedback ' + fbCls + '">' +
+          '<div class="compose-feedback-head">' +
+            '<span>' + (composeResult.passed ? ICONS.check : ICONS.x) + '</span>' +
+            '<strong>' + esc(composeResult.heading) + '</strong>' +
+          '</div>' +
+          '<p class="compose-feedback-detail">' + esc(composeResult.detail) + '</p>';
+
+      if (composeResult.tokenDiff && composeResult.tokenDiff.length) {
+        html += '<div class="compose-diff-row">';
+        composeResult.tokenDiff.forEach(function (d) {
+          html += '<span class="compose-diff-pill ' + (d.matched ? 'matched' : 'missing') + '">' +
+            esc(d.text) +
+          '</span>';
+        });
+        html += '</div>';
+      }
+
+      html +=
+          '<div class="compose-model-card">' +
+            '<div class="compose-model-top">' +
+              '<div>' +
+                '<div class="compose-model-label">모범 문장</div>' +
+                '<div class="compose-model-target">' + esc(item.target) + '</div>' +
+                '<div class="compose-model-reading">' + esc(item.reading) + '</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:6px">' +
+                '<button type="button" class="audio-btn" id="compose-speak-btn" aria-label="모범 문장 듣기">' + ICONS.speaker + '</button>' +
+                '<button type="button" class="audio-btn-slow" id="compose-speak-slow-btn" title="천천히 듣기">0.7×</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="compose-feedback-actions">' +
+            (!composeResult.passed
+              ? '<button type="button" class="btn-secondary" id="compose-retry-btn">다시 고쳐 쓰기</button>' +
+                '<button type="button" class="btn-secondary" id="compose-self-pass-btn">내 표현 정답 인정</button>'
+              : '<button type="button" class="btn-secondary" id="compose-retry-btn">다시 써보기</button>') +
+            '<button type="button" class="btn-primary" id="compose-next-after-btn">다음 문항 →</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    html += '</div>';
+    view.innerHTML = html;
+
+    wireComposeStaticEvents(filtered);
+    wireComposeStudioEvents(filtered, currentIdx, item);
+  }
+
+  function wireComposeStaticEvents(filtered) {
+    const view = document.getElementById('main-view');
+    view.querySelectorAll('.subtab-btn[data-cmode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        composeMode = btn.dataset.cmode;
+        renderComposeTab();
+      });
+    });
+    view.querySelectorAll('.dict-level-tab[data-clevel]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        composeLevel = btn.dataset.clevel;
+        composeSelectedId = null;
+        composeInput = '';
+        composeResult = null;
+        composeHints = { vocab: false, grammar: false, reading: false };
+        renderComposeTab();
+      });
+    });
+    const statusSelect = document.getElementById('compose-status-select');
+    if (statusSelect) {
+      statusSelect.addEventListener('change', function () {
+        composeStatus = statusSelect.value;
+        composeSelectedId = null;
+        composeResult = null;
+        renderComposeTab();
+      });
+    }
+  }
+
+  function stepComposeItem(filtered, nextIdx) {
+    if (!filtered.length) return;
+    const safeIdx = (nextIdx + filtered.length) % filtered.length;
+    composeSelectedId = filtered[safeIdx].id;
+    composeInput = '';
+    composeResult = null;
+    composeHints = { vocab: false, grammar: false, reading: false };
+    renderComposeTab();
+  }
+
+  function gradeAndSaveComposition(item) {
+    const cid = Storage.getState().activeCourse;
+    const res = Compose.gradeComposition(composeInput, item, cid);
+    composeResult = res;
+    Storage.recordComposition(cid, item.id, res);
+    if (res.passed) {
+      Audio.playCorrect();
+      const course = getCourse();
+      Audio.speak(item.target, course.ttsLang, false);
+    } else {
+      Audio.playWrong();
+    }
+    renderComposeTab();
+    renderHeaderAndNav();
+    renderRightPanel();
+  }
+
+  function wireComposeStudioEvents(filtered, currentIdx, item) {
+    const view = document.getElementById('main-view');
+    const course = getCourse();
+    const inputEl = document.getElementById('compose-input');
+    const gradeBtn = document.getElementById('compose-grade-btn');
+    const clearBtn = document.getElementById('compose-clear-btn');
+
+    if (inputEl) {
+      inputEl.addEventListener('input', function () {
+        composeInput = inputEl.value;
+        if (gradeBtn) gradeBtn.disabled = !composeInput.trim();
+        if (clearBtn) clearBtn.disabled = !composeInput;
+      });
+      inputEl.addEventListener('keydown', function (e) {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if (composeResult && composeResult.passed) {
+            stepComposeItem(filtered, currentIdx + 1);
+          } else if (composeInput.trim()) {
+            gradeAndSaveComposition(item);
+          }
+        }
+      });
+    }
+
+    view.querySelectorAll('[data-chint]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const key = btn.dataset.chint;
+        composeHints[key] = !composeHints[key];
+        renderComposeTab();
+      });
+    });
+
+    view.querySelectorAll('[data-insert-token]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const token = btn.dataset.insertToken;
+        if (!token) return;
+        Audio.playTap();
+        const cid = Storage.getState().activeCourse;
+        const sep = (cid === 'zh' || cid === 'ja') ? '' : ' ';
+        if (inputEl) {
+          const start = inputEl.selectionStart != null ? inputEl.selectionStart : inputEl.value.length;
+          const end = inputEl.selectionEnd != null ? inputEl.selectionEnd : inputEl.value.length;
+          const val = inputEl.value;
+          const next = val.slice(0, start) + token + sep + val.slice(end);
+          composeInput = next;
+          inputEl.value = next;
+          const caret = start + token.length + sep.length;
+          inputEl.focus();
+          inputEl.setSelectionRange(caret, caret);
+          if (gradeBtn) gradeBtn.disabled = !composeInput.trim();
+          if (clearBtn) clearBtn.disabled = !composeInput;
+        }
+      });
+    });
+
+    if (gradeBtn) {
+      gradeBtn.addEventListener('click', function () {
+        if (!composeInput.trim()) return;
+        gradeAndSaveComposition(item);
+      });
+    }
+
+    const revealBtn = document.getElementById('compose-reveal-btn');
+    if (revealBtn) {
+      revealBtn.addEventListener('click', function () {
+        composeResult = {
+          passed: false,
+          status: 'wrong',
+          score: 0,
+          input: composeInput,
+          heading: '모범 문장을 확인해 보세요',
+          detail: '모범 문장을 소리 내어 읽고, 직접 가린 뒤 다시 써 보면 기억에 오래 남습니다.',
+          tokenDiff: (item.tokens || []).map(function (tk) { return { text: tk, matched: false }; })
+        };
+        Audio.speak(item.target, course.ttsLang, false);
+        renderComposeTab();
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        composeInput = '';
+        composeResult = null;
+        renderComposeTab();
+        const nextInput = document.getElementById('compose-input');
+        if (nextInput) nextInput.focus();
+      });
+    }
+
+    const prevBtn = document.getElementById('compose-prev-btn');
+    if (prevBtn) prevBtn.addEventListener('click', function () { stepComposeItem(filtered, currentIdx - 1); });
+
+    const nextBtn = document.getElementById('compose-next-btn');
+    if (nextBtn) nextBtn.addEventListener('click', function () { stepComposeItem(filtered, currentIdx + 1); });
+
+    const randBtn = document.getElementById('compose-rand-btn');
+    if (randBtn) {
+      randBtn.addEventListener('click', function () {
+        if (filtered.length <= 1) return;
+        let rIdx = Math.floor(Math.random() * filtered.length);
+        if (rIdx === currentIdx) rIdx = (currentIdx + 1) % filtered.length;
+        stepComposeItem(filtered, rIdx);
+      });
+    }
+
+    const speakBtn = document.getElementById('compose-speak-btn');
+    if (speakBtn) speakBtn.addEventListener('click', function () { Audio.speak(item.target, course.ttsLang, false); });
+
+    const slowBtn = document.getElementById('compose-speak-slow-btn');
+    if (slowBtn) slowBtn.addEventListener('click', function () { Audio.speak(item.target, course.ttsLang, true); });
+
+    const retryBtn = document.getElementById('compose-retry-btn');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', function () {
+        composeResult = null;
+        renderComposeTab();
+        const nextInput = document.getElementById('compose-input');
+        if (nextInput) nextInput.focus();
+      });
+    }
+
+    const selfPassBtn = document.getElementById('compose-self-pass-btn');
+    if (selfPassBtn) {
+      selfPassBtn.addEventListener('click', function () {
+        const cid = Storage.getState().activeCourse;
+        const passRes = Object.assign({}, composeResult || {}, {
+          passed: true,
+          status: 'self_passed',
+          input: composeInput,
+          heading: '정답으로 기록했습니다',
+          detail: '작성한 문장을 완료 처리했습니다. 모범 표현과 비교해 뉘앙스를 익혀 두세요.'
+        });
+        composeResult = passRes;
+        Storage.recordComposition(cid, item.id, passRes);
+        Audio.playCorrect();
+        renderComposeTab();
+        renderHeaderAndNav();
+        renderRightPanel();
+      });
+    }
+
+    const nextAfterBtn = document.getElementById('compose-next-after-btn');
+    if (nextAfterBtn) nextAfterBtn.addEventListener('click', function () { stepComposeItem(filtered, currentIdx + 1); });
+  }
+
   // ==================== PRACTICE TAB ====================
   function renderPracticeTab() {
     const s = Storage.getState();
@@ -1030,6 +1529,12 @@ window.LingoApp.UI = (function () {
           '<p>' + (s.activeCourse === 'zh' ? 'HSK 1~3급 공식 600단어 중 미숙달·오답 어휘를 우선 출제합니다.' : 'JLPT N5~N4 핵심 어휘 중 미숙달·오답 어휘를 우선 출제합니다.') + '</p>' +
           '<button class="btn-secondary" id="prac-vocab-btn">어휘 퀴즈 시작</button>' +
         '</div>' +
+        '<div class="practice-card">' +
+          '<div class="practice-icon">' + ICONS.pen + '</div>' +
+          '<h3>한국어 제시문 작문 연습</h3>' +
+          '<p>한국어 문장을 보고 직접 중국어·일본어로 작문하며 어순과 어휘를 실전처럼 점검합니다.</p>' +
+          '<button class="btn-primary" id="prac-compose-btn">작문 스튜디오 열기</button>' +
+        '</div>' +
       '</div>';
 
     const mBtn = document.getElementById('prac-mistake-btn');
@@ -1044,6 +1549,10 @@ window.LingoApp.UI = (function () {
     });
     document.getElementById('prac-vocab-btn').addEventListener('click', function () {
       startLesson(Engine.generateVocabDrill(s.activeCourse, 'all'));
+    });
+    document.getElementById('prac-compose-btn').addEventListener('click', function () {
+      Storage.setActiveTab('compose');
+      renderAll();
     });
   }
 
@@ -1437,6 +1946,10 @@ window.LingoApp.UI = (function () {
     const jaWritten = Storage.getWrittenChars ? Storage.getWrittenChars('ja') : {};
     const writtenPassed = Object.keys(zhWritten).filter(function (ch) { return (zhWritten[ch] && zhWritten[ch].bestScore) >= 65; }).length +
       Object.keys(jaWritten).filter(function (ch) { return (jaWritten[ch] && jaWritten[ch].bestScore) >= 65; }).length;
+    const zhComposed = Storage.getComposedSentences ? Storage.getComposedSentences('zh') : {};
+    const jaComposed = Storage.getComposedSentences ? Storage.getComposedSentences('ja') : {};
+    const composedPassed = Object.keys(zhComposed).filter(function (id) { return Boolean(zhComposed[id] && zhComposed[id].passed); }).length +
+      Object.keys(jaComposed).filter(function (id) { return Boolean(jaComposed[id] && jaComposed[id].passed); }).length;
 
     let html =
       '<h2 style="margin-top:0">학습 프로필 및 설정</h2>' +
@@ -1444,6 +1957,7 @@ window.LingoApp.UI = (function () {
       '<div class="profile-stats-grid">' +
         '<div class="profile-stat"><span>완료한 레슨</span><strong style="color:var(--correct)">' + s.stats.lessonsCompleted + '회</strong></div>' +
         '<div class="profile-stat"><span>익힌 어휘</span><strong style="color:var(--indigo)">' + (zhStats.masteredVocab + jaStats.masteredVocab) + '개</strong></div>' +
+        '<div class="profile-stat"><span>작문 완료</span><strong style="color:var(--mint)">' + composedPassed + '문장</strong></div>' +
         '<div class="profile-stat"><span>모의시험 응시</span><strong style="color:var(--accent)">' + totalExamAttempts + '회</strong></div>' +
         '<div class="profile-stat"><span>쓰기 완료 문자</span><strong>' + writtenPassed + '자</strong></div>' +
       '</div>';
@@ -1980,6 +2494,9 @@ window.LingoApp.UI = (function () {
           runner.checked = true;
           runner.lastCorrect = true;
           runner.feedbackNote = '모든 짝을 완벽하게 연결했습니다!';
+          q.pairs.forEach(function (pair) {
+            if (pair.itemId) Storage.recordAnswer(runner.lesson.courseId, pair.itemId, true);
+          });
           if (!runner.inRetryPhase) runner.firstTryCorrect += 1;
           runner.combo += 1;
           runner.maxCombo = Math.max(runner.maxCombo, runner.combo);
@@ -2745,6 +3262,7 @@ window.LingoApp.UI = (function () {
     const tab = Storage.getState().activeTab;
     if (tab === 'learn') renderLearnTab();
     else if (tab === 'characters') renderCharactersTab();
+    else if (tab === 'compose') renderComposeTab();
     else if (tab === 'exam') renderExamTab();
     else if (tab === 'practice') renderPracticeTab();
     else if (tab === 'dictionary') renderDictionaryTab();
@@ -2829,18 +3347,20 @@ window.LingoApp.UI = (function () {
       if (!q) return;
 
       if (e.key === 'Enter') {
+        if (e.isComposing || e.keyCode === 229) return;
         e.preventDefault();
         submitCurrentQuestion();
         return;
       }
 
-      if ((e.key === 'r' || e.key === 'R') && document.activeElement.tagName !== 'INPUT') {
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if ((e.key === 'r' || e.key === 'R') && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
         const sp = q.speakText || q.speakOnPrompt;
         if (sp) Audio.speak(sp, runner.course.ttsLang, false);
         return;
       }
 
-      if (!runner.checked && ['1', '2', '3', '4'].indexOf(e.key) !== -1 && document.activeElement.tagName !== 'INPUT') {
+      if (!runner.checked && ['1', '2', '3', '4'].indexOf(e.key) !== -1 && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
         const idx = Number(e.key) - 1;
         if (q.choices && q.choices[idx]) {
           runner.selectedIdx = idx;
@@ -2852,7 +3372,8 @@ window.LingoApp.UI = (function () {
     }
 
     // Flashcard shortcuts
-    if (Storage.getState().activeTab === 'dictionary' && dictMode === 'flashcard' && document.activeElement.tagName !== 'INPUT') {
+    const activeTagGlobal = document.activeElement && document.activeElement.tagName;
+    if (Storage.getState().activeTab === 'dictionary' && dictMode === 'flashcard' && activeTagGlobal !== 'INPUT' && activeTagGlobal !== 'TEXTAREA') {
       if (e.key === ' ') {
         e.preventDefault();
         const flipBtn = document.getElementById('flash-flip-btn');

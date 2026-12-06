@@ -117,6 +117,37 @@ window.LingoApp.Cloud = (function () {
     return out;
   }
 
+  function composeRank(status) {
+    const ranks = { exact: 4, reading_match: 3, self_passed: 2, close: 1, wrong: 0 };
+    return ranks[status] || 0;
+  }
+
+  function mergeComposedSentences(aMap, bMap) {
+    const out = {};
+    const keys = Object.keys(aMap || {}).concat(Object.keys(bMap || {}));
+    keys.forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(out, k)) return;
+      const a = aMap && aMap[k];
+      const b = bMap && bMap[k];
+      if (a && !b) {
+        out[k] = clone(a);
+      } else if (!a && b) {
+        out[k] = clone(b);
+      } else if (a && b) {
+        const newer = (b.updatedAt || 0) >= (a.updatedAt || 0) ? b : a;
+        const bestStatus = composeRank(b.bestStatus) > composeRank(a.bestStatus) ? b.bestStatus : a.bestStatus;
+        out[k] = {
+          count: Math.max(a.count || 0, b.count || 0),
+          passed: Boolean(a.passed || b.passed),
+          bestStatus: bestStatus || 'wrong',
+          lastInput: newer.lastInput || '',
+          updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0)
+        };
+      }
+    });
+    return out;
+  }
+
   function mergeExamHistory(aMap, bMap) {
     const out = {};
     const keys = Object.keys(aMap || {}).concat(Object.keys(bMap || {}));
@@ -224,12 +255,14 @@ window.LingoApp.Cloud = (function () {
         zh: {
           completedLessons: mergeCompletedLessons(aProg.zh && aProg.zh.completedLessons, bProg.zh && bProg.zh.completedLessons),
           mastery: mergeMastery(aProg.zh && aProg.zh.mastery, bProg.zh && bProg.zh.mastery),
-          writtenChars: mergeWrittenChars(aProg.zh && aProg.zh.writtenChars, bProg.zh && bProg.zh.writtenChars)
+          writtenChars: mergeWrittenChars(aProg.zh && aProg.zh.writtenChars, bProg.zh && bProg.zh.writtenChars),
+          composedSentences: mergeComposedSentences(aProg.zh && aProg.zh.composedSentences, bProg.zh && bProg.zh.composedSentences)
         },
         ja: {
           completedLessons: mergeCompletedLessons(aProg.ja && aProg.ja.completedLessons, bProg.ja && bProg.ja.completedLessons),
           mastery: mergeMastery(aProg.ja && aProg.ja.mastery, bProg.ja && bProg.ja.mastery),
-          writtenChars: mergeWrittenChars(aProg.ja && aProg.ja.writtenChars, bProg.ja && bProg.ja.writtenChars)
+          writtenChars: mergeWrittenChars(aProg.ja && aProg.ja.writtenChars, bProg.ja && bProg.ja.writtenChars),
+          composedSentences: mergeComposedSentences(aProg.ja && aProg.ja.composedSentences, bProg.ja && bProg.ja.composedSentences)
         }
       },
       examHistory: mergeExamHistory(a.examHistory, b.examHistory)

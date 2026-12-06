@@ -677,4 +677,79 @@ window.LingoApp.VOCAB_PACKS = window.LingoApp.VOCAB_PACKS || {};
   });
 
   window.LingoApp.VOCAB_PACKS.zh = pack;
+
+  if (zhCourse && Array.isArray(zhCourse.units)) {
+    const EXPANSION_SPECS = [
+      { sectionId: 's1', levelNum: 1, count: 2, prefix: 'HSK 1 필수 어휘 확장', color: '#EF7316', darkColor: '#C4490E', ids: ['zh-v1', 'zh-v2'] },
+      { sectionId: 's2', levelNum: 2, count: 2, prefix: 'HSK 2 필수 어휘 확장', color: '#249C6B', darkColor: '#1A7A53', ids: ['zh-v3', 'zh-v4'] },
+      { sectionId: 's3', levelNum: 3, count: 4, prefix: 'HSK 3 필수 어휘 확장', color: '#8C4A27', darkColor: '#5A202B', ids: ['zh-v5', 'zh-v6', 'zh-v7', 'zh-v8'] }
+    ];
+    const ROMAN = ['I', 'II', 'III', 'IV'];
+    const rebuiltUnits = [];
+
+    EXPANSION_SPECS.forEach(function (spec) {
+      const coreUnits = zhCourse.units.filter(function (u) {
+        return u.sectionId === spec.sectionId && !u.isVocabUnit;
+      });
+      coreUnits.forEach(function (u) { rebuiltUnits.push(u); });
+
+      const extraItems = pack.filter(function (item) {
+        return item.sectionId === spec.sectionId && !item.unitId;
+      });
+
+      let cursor = 0;
+      for (let i = 0; i < spec.count; i++) {
+        const remainingItems = extraItems.length - cursor;
+        const remainingUnits = spec.count - i;
+        const size = Math.ceil(remainingItems / remainingUnits);
+        const chunk = extraItems.slice(cursor, cursor + size);
+        cursor += size;
+        if (!chunk.length) continue;
+
+        const unitId = spec.ids[i];
+        const unitTitle = spec.prefix + ' ' + (ROMAN[i] || String(i + 1));
+        rebuiltUnits.push({
+          id: unitId,
+          sectionId: spec.sectionId,
+          number: 0,
+          isVocabUnit: true,
+          title: unitTitle,
+          subtitle: 'HSK ' + spec.levelNum + ' 공식 어휘 ' + chunk.length + '개 · 5단계 집중 마스터',
+          color: spec.color,
+          darkColor: spec.darkColor,
+          guidebook: {
+            summary: 'HSK ' + spec.levelNum + '급 공식 어휘 중 핵심 단원에 포함되지 않은 필수 단어 ' + chunk.length + '개를 5단계로 나누어 익힙니다. 듣기·뜻 맞히기·짝 맞추기·병음 입력으로 반복 숙달해 보세요.',
+            grammarPoints: []
+          },
+          vocab: chunk.map(function (v) {
+            v.unitId = unitId;
+            v.unitTitle = unitTitle;
+            return {
+              id: v.id,
+              text: v.text,
+              reading: v.reading,
+              romaji: v.romaji,
+              ko: v.ko,
+              pos: v.pos,
+              note: v.note || ''
+            };
+          }),
+          sentences: []
+        });
+      }
+    });
+
+    const unitNumById = {};
+    rebuiltUnits.forEach(function (u, idx) {
+      u.number = idx + 1;
+      unitNumById[u.id] = u.number;
+    });
+    zhCourse.units = rebuiltUnits;
+
+    pack.forEach(function (v) {
+      if (v.unitId && unitNumById[v.unitId]) {
+        v.unitNum = unitNumById[v.unitId];
+      }
+    });
+  }
 })();
