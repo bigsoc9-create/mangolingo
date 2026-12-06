@@ -1562,6 +1562,216 @@ window.LingoApp.Engine = (function () {
     };
   }
 
+  function generateCounterDrill(courseId) {
+    const counters = window.LingoApp.COUNTERS || { zh: [], ja: [] };
+    const questions = [];
+
+    if (courseId === 'zh') {
+      const list = counters.zh || [];
+      const picked = shuffle(list).slice(0, 10);
+      picked.forEach(function (cnt) {
+        const ex = (cnt.examples && cnt.examples[0]) || { target: '一个', reading: '', ko: '' };
+        const others = shuffle(list.filter(function (o) { return o.id !== cnt.id; })).slice(0, 3);
+        const choices = shuffle([cnt].concat(others)).map(function (c, idx) {
+          return {
+            id: 'zhcnt-' + idx,
+            label: c.counter,
+            reading: c.reading,
+            isCorrect: c.id === cnt.id
+          };
+        });
+        questions.push({
+          type: 'vocab_choice',
+          itemId: null,
+          badge: '중국어 양사(量词) 드릴',
+          prompt: '다음 대상에 어울리는 중국어 양사를 고르세요',
+          promptMain: cnt.usage,
+          promptReading: '',
+          promptSub: '예: ' + ex.ko,
+          speakOnPrompt: null,
+          choices: choices,
+          correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+          explain: cnt.counter + ' (' + cnt.reading + ') — ' + ex.target + ' [' + ex.ko + '] · ' + cnt.tip
+        });
+      });
+
+      return {
+        id: null,
+        mode: 'counter_drill',
+        courseId: 'zh',
+        title: '중국어 핵심 양사 13종 집중 드릴',
+        subtitle: '사물의 모양·성질에 따라 알맞은 양사(量词)를 골라 보세요',
+        xpReward: 20,
+        isChallenge: false,
+        questions: questions
+      };
+    }
+
+    // Japanese counter euphonic sound-change drill
+    const jaList = counters.ja || [];
+    const targetPool = [];
+    jaList.forEach(function (cnt) {
+      (cnt.table || []).forEach(function (row) {
+        targetPool.push({ cnt: cnt, row: row });
+      });
+    });
+    const irregularFirst = shuffle(targetPool.filter(function (x) { return x.row.irregular; })).slice(0, 7);
+    const regularRest = shuffle(targetPool.filter(function (x) { return !x.row.irregular; })).slice(0, 3);
+    const pickedJa = shuffle(irregularFirst.concat(regularRest));
+
+    pickedJa.forEach(function (entry) {
+      const cnt = entry.cnt;
+      const row = entry.row;
+      const sameTable = (cnt.table || []).map(function (r) { return r.reading; });
+      const stemBase = row.n === 1 ? 'いち' : row.n === 3 ? 'さん' : row.n === 6 ? 'ろく' : row.n === 8 ? 'はち' : row.n === 10 ? 'じゅう' : '';
+      const rawTrapPool = [];
+      if (cnt.counter === '本') {
+        ['ほん', 'ぼん', 'ぽん'].forEach(function (suf) {
+          if (stemBase) rawTrapPool.push(stemBase + suf);
+        });
+      } else if (cnt.counter === '匹') {
+        ['ひき', 'びき', 'ぴき'].forEach(function (suf) {
+          if (stemBase) rawTrapPool.push(stemBase + suf);
+        });
+      } else if (cnt.counter === '杯') {
+        ['はい', 'ばい', 'ぱい'].forEach(function (suf) {
+          if (stemBase) rawTrapPool.push(stemBase + suf);
+        });
+      }
+      const candidates = rawTrapPool.concat(sameTable).filter(function (r) {
+        return r && r !== row.reading;
+      });
+      const uniqueDistractors = [];
+      candidates.forEach(function (r) {
+        if (uniqueDistractors.indexOf(r) === -1 && uniqueDistractors.length < 3) uniqueDistractors.push(r);
+      });
+      while (uniqueDistractors.length < 3) {
+        const randOther = targetPool[Math.floor(Math.random() * targetPool.length)];
+        if (randOther && randOther.row.reading !== row.reading && uniqueDistractors.indexOf(randOther.row.reading) === -1) {
+          uniqueDistractors.push(randOther.row.reading);
+        }
+      }
+      const choices = shuffle([row.reading].concat(uniqueDistractors)).map(function (rd, idx) {
+        return {
+          id: 'jacnt-' + idx,
+          label: rd,
+          reading: '',
+          isCorrect: rd === row.reading
+        };
+      });
+      questions.push({
+        type: 'vocab_choice',
+        itemId: null,
+        badge: '일본어 조수사 음변화 (' + cnt.counter + ')',
+        prompt: '다음 수량의 올바른 일본어 읽기(음변화)를 고르세요',
+        promptMain: row.text,
+        promptReading: '',
+        promptSub: cnt.usage + ' · ' + row.n + '단위',
+        speakOnPrompt: row.reading,
+        choices: choices,
+        correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+        explain: row.text + ' = ' + row.reading + ' · ' + cnt.tip
+      });
+    });
+
+    return {
+      id: null,
+      mode: 'counter_drill',
+      courseId: 'ja',
+      title: '일본어 조수사 음변화 집중 드릴',
+      subtitle: 'いっぽん·さんぼん·ひとり·いっぴき 등 음변화를 귀와 눈으로 익혀요',
+      xpReward: 20,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
+  function generateVerbConjugationDrill(formFilter, groupFilter) {
+    const allVerbs = window.LingoApp.JA_VERBS || [];
+    let pool = allVerbs.slice();
+    if (groupFilter === 'exception') {
+      pool = pool.filter(function (v) { return Boolean(v.exception); });
+    } else if (groupFilter === '1' || groupFilter === '2' || groupFilter === '3') {
+      pool = pool.filter(function (v) { return String(v.group) === String(groupFilter); });
+    }
+    if (!pool.length) pool = allVerbs.slice();
+
+    const FORM_META = {
+      masu: { key: 'masu', label: '정중형 (〜ます)', desc: '정중한 현재·미래형으로 바꾸면?' },
+      te: { key: 'te', label: '연결·진행 (〜て형)', desc: 'て형(〜고, 〜해 주세요)으로 바꾸면?' },
+      nai: { key: 'nai', label: '반말 부정 (〜ない형)', desc: 'ない형(~하지 않다)으로 바꾸면?' },
+      ta: { key: 'ta', label: '반말 과거 (〜た형)', desc: 'た형(~했다)으로 바꾸면?' },
+      potential: { key: 'potential', label: '가능형 (~할 수 있다)', desc: '가능형(~할 수 있다)으로 바꾸면?' }
+    };
+    const formKeys = ['te', 'nai', 'ta', 'masu', 'potential'];
+    const basePicked = [];
+    while (basePicked.length < 10) {
+      const batch = shuffle(pool);
+      for (let i = 0; i < batch.length && basePicked.length < 10; i++) {
+        basePicked.push(batch[i]);
+      }
+    }
+
+    const questions = basePicked.map(function (verb, idx) {
+      const fKey = (formFilter && FORM_META[formFilter]) ? formFilter : formKeys[idx % formKeys.length];
+      const fMeta = FORM_META[fKey];
+      const targetForm = verb.forms[fKey];
+      const otherForms = formKeys
+        .filter(function (k) { return k !== fKey; })
+        .map(function (k) { return verb.forms[k]; })
+        .filter(function (f) { return f && f.text !== targetForm.text; });
+
+      const distractors = [];
+      otherForms.forEach(function (f) {
+        if (!distractors.some(function (d) { return d.text === f.text; }) && distractors.length < 3) {
+          distractors.push(f);
+        }
+      });
+      shuffle(allVerbs).forEach(function (ov) {
+        if (distractors.length >= 3) return;
+        const of = ov.forms && ov.forms[fKey];
+        if (of && of.text !== targetForm.text && !distractors.some(function (d) { return d.text === of.text; })) {
+          distractors.push(of);
+        }
+      });
+
+      const choices = shuffle([targetForm].concat(distractors.slice(0, 3))).map(function (c, i) {
+        return {
+          id: 'jv-' + i,
+          label: c.text,
+          reading: c.reading,
+          speakText: c.text,
+          isCorrect: c.text === targetForm.text
+        };
+      });
+
+      return {
+        type: 'vocab_choice',
+        itemId: null,
+        badge: verb.group + '그룹' + (verb.exception ? ' (예외 주의)' : '') + ' · ' + fMeta.label,
+        prompt: '사전형 동사의 ' + fMeta.desc,
+        promptMain: verb.dict,
+        promptReading: verb.reading,
+        promptSub: verb.ko + ' · ' + verb.group + '그룹',
+        speakOnPrompt: verb.dict,
+        choices: choices,
+        correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+        explain: verb.dict + '(' + verb.reading + ') → ' + targetForm.text + '(' + targetForm.reading + ')' + (verb.note ? ' · ' + verb.note : '')
+      };
+    });
+
+    return {
+      id: null,
+      mode: 'verb_drill',
+      courseId: 'ja',
+      title: '일본어 동사 활용 집중 드릴',
+      subtitle: '1·2·3그룹 및 예외 6종 동사의 5가지 활용형을 훈련해요',
+      xpReward: 20,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
   return {
     LESSON_META: LESSON_META,
     getUnitLessonMeta: getUnitLessonMeta,
@@ -1579,6 +1789,8 @@ window.LingoApp.Engine = (function () {
     generateLengthPickDrill: generateLengthPickDrill,
     generateHanjaBridgeQuiz: generateHanjaBridgeQuiz,
     generateDictationDrill: generateDictationDrill,
+    generateCounterDrill: generateCounterDrill,
+    generateVerbConjugationDrill: generateVerbConjugationDrill,
     pickDistinctVocab: pickDistinctVocab,
     gradeTypingAnswer: gradeTypingAnswer,
     stripToneMarks: stripToneMarks,
