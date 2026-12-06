@@ -2098,6 +2098,549 @@ body.dark .top-header {
   gap: 12px;
 }
 
+/* ==================== MOCK EXAM TAB & CBT RUNNER ==================== */
+.exam-hero {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.exam-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.exam-hero-title {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.exam-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.exam-stat-chip {
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.exam-stat-chip span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.exam-stat-chip strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.exam-section-block {
+  margin-bottom: 26px;
+}
+
+.exam-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.exam-section-head h3 {
+  font-family: var(--font-serif);
+  margin: 0;
+  font-size: 19px;
+}
+
+.exam-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.exam-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--exam-color, var(--accent));
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.exam-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exam-set-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.exam-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.exam-status-pill.passed {
+  background: var(--correct-soft);
+  border-color: transparent;
+  color: var(--correct);
+}
+
+.exam-status-pill.tried {
+  background: var(--gold-soft);
+  border-color: transparent;
+  color: var(--gold);
+}
+
+.exam-card-title {
+  font-family: var(--font-serif);
+  margin: 2px 0 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.exam-card-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  flex: 1;
+}
+
+.exam-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.exam-card-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.exam-part-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.exam-part-tags span {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.exam-start-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* CBT Exam Runner */
+.exam-header {
+  justify-content: space-between;
+}
+
+.exam-header-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.exam-header-title {
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exam-header-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.exam-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.exam-timer-pill {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.exam-timer-pill.urgent {
+  background: var(--wrong-soft);
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+
+.exam-omr-toggle-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.exam-omr-toggle-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.exam-omr-bar {
+  padding: 12px 24px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.exam-omr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.exam-omr-submit-btn {
+  padding: 6px 14px !important;
+  font-size: 12px !important;
+}
+
+.exam-omr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 6px;
+}
+
+.omr-cell {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.omr-cell.answered {
+  background: var(--mint-soft);
+  border-color: var(--mint);
+  color: var(--mint);
+}
+
+.omr-cell.current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+  color: var(--accent);
+}
+
+.omr-cell.flagged::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.exam-q-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.exam-play-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+.exam-choice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.exam-choice-letter {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.choice-card.selected .exam-choice-letter {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.exam-flag-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.exam-flag-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Score Report */
+.exam-report-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 22px;
+}
+
+.exam-report-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.exam-grade-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.exam-grade-pill.passed {
+  background: var(--correct-soft);
+  color: var(--correct);
+}
+
+.exam-grade-pill.failed {
+  background: var(--wrong-soft);
+  color: var(--wrong);
+}
+
+.exam-report-title {
+  font-family: var(--font-serif);
+  margin: 0;
+  font-size: 20px;
+}
+
+.exam-score-big {
+  font-family: var(--font-serif);
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.exam-score-big small {
+  font-size: 16px;
+  margin-left: 2px;
+}
+
+.exam-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.exam-breakdown-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.exam-reco-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.exam-report-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.exam-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.exam-review-head h3 {
+  font-family: var(--font-serif);
+  margin: 0;
+  font-size: 18px;
+}
+
+.exam-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.exam-review-item {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--correct);
+  background: var(--card);
+}
+
+.exam-review-item.wrong {
+  border-left-color: var(--wrong);
+}
+
+.exam-review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.exam-review-num {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.exam-review-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.exam-review-badge.correct {
+  background: var(--correct-soft);
+  color: var(--correct);
+}
+
+.exam-review-badge.wrong {
+  background: var(--wrong-soft);
+  color: var(--wrong);
+}
+
+.exam-review-prompt {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.exam-review-answers {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.exam-review-explain {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
 .cloud-user-row {
   display: flex;
   align-items: center;
@@ -2350,6 +2893,9 @@ body.dark .top-header {
   .editorial-hero {
     grid-template-columns: 1fr;
     padding: 20px;
+  }
+  .exam-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -2675,5 +3221,41 @@ body.dark .top-header {
   }
   .kana-char {
     font-size: 21px;
+  }
+  .bottom-nav-item {
+    padding: 5px 4px;
+  }
+  .bottom-nav-item small {
+    font-size: 10px;
+  }
+  .exam-hero {
+    padding: 16px;
+  }
+  .exam-hero-title {
+    font-size: 22px;
+  }
+  .exam-stats-row {
+    gap: 6px;
+  }
+  .exam-stat-chip {
+    padding: 9px 10px;
+  }
+  .exam-stat-chip strong {
+    font-size: 14.5px;
+  }
+  .exam-grid {
+    grid-template-columns: 1fr;
+  }
+  .exam-omr-bar {
+    padding: 10px 14px;
+  }
+  .exam-flag-btn span {
+    display: none;
+  }
+  .exam-report-card {
+    padding: 16px;
+  }
+  .exam-score-big {
+    font-size: 32px;
   }
 }

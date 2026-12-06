@@ -53,7 +53,8 @@ window.LingoApp.Storage = (function () {
       progress: {
         zh: { completedLessons: {}, mastery: {} },
         ja: { completedLessons: {}, mastery: {} }
-      }
+      },
+      examHistory: {}
     };
   }
 
@@ -80,6 +81,13 @@ window.LingoApp.Storage = (function () {
         if (saved.progress[cid]) {
           out.progress[cid].completedLessons = saved.progress[cid].completedLessons || {};
           out.progress[cid].mastery = saved.progress[cid].mastery || {};
+        }
+      });
+    }
+    if (saved.examHistory && typeof saved.examHistory === 'object') {
+      Object.keys(saved.examHistory).forEach(function (eid) {
+        if (saved.examHistory[eid] && typeof saved.examHistory[eid] === 'object') {
+          out.examHistory[eid] = JSON.parse(JSON.stringify(saved.examHistory[eid]));
         }
       });
     }
@@ -191,6 +199,7 @@ window.LingoApp.Storage = (function () {
     const target = s || getState();
     if (!target) return false;
     if (target.stats && (target.stats.totalXp || 0) > 0) return true;
+    if (target.examHistory && Object.keys(target.examHistory).length > 0) return true;
     const prog = target.progress || {};
     return ['zh', 'ja'].some(function (cid) {
       const p = prog[cid];
@@ -321,6 +330,89 @@ window.LingoApp.Storage = (function () {
     return s;
   }
 
+  function recordExamResult(courseId, examId, gradedResult) {
+    const s = getState();
+    syncDailyRollover();
+    const today = todayStr();
+    const yesterday = yesterdayStr();
+    const xpEarned = gradedResult && typeof gradedResult.xpEarned === 'number' ? gradedResult.xpEarned : 15;
+
+    s.stats.totalXp += xpEarned;
+    s.stats.dailyXp += xpEarned;
+    s.stats.history[today] = (s.stats.history[today] || 0) + xpEarned;
+
+    if (s.stats.lastStudyDate === today) {
+      if (s.stats.streak === 0) s.stats.streak = 1;
+    } else if (s.stats.lastStudyDate === yesterday) {
+      s.stats.streak += 1;
+    } else {
+      s.stats.streak = 1;
+    }
+    s.stats.lastStudyDate = today;
+
+    if (!s.examHistory || typeof s.examHistory !== 'object') s.examHistory = {};
+    const prev = s.examHistory[examId] || {
+      examId: examId,
+      courseId: courseId,
+      attempts: 0,
+      bestScore: 0,
+      lastScore: 0,
+      passed: false,
+      lastTakenAt: 0,
+      elapsedSeconds: 0,
+      bestBreakdown: null
+    };
+
+    const score = gradedResult ? gradedResult.score : 0;
+    const isNewBest = prev.attempts === 0 || score >= prev.bestScore;
+    const compactBreakdown = (gradedResult && gradedResult.breakdown)
+      ? gradedResult.breakdown.map(function (b) {
+          return { key: b.key, label: b.label, correct: b.correct, total: b.total, pct: b.pct };
+        })
+      : prev.bestBreakdown;
+
+    s.examHistory[examId] = {
+      examId: examId,
+      courseId: courseId,
+      attempts: (prev.attempts || 0) + 1,
+      bestScore: Math.max(prev.bestScore || 0, score),
+      lastScore: score,
+      passed: Boolean(prev.passed || (gradedResult && gradedResult.passed)),
+      lastTakenAt: Date.now(),
+      elapsedSeconds: gradedResult ? gradedResult.elapsedSeconds : (prev.elapsedSeconds || 0),
+      bestBreakdown: isNewBest ? compactBreakdown : prev.bestBreakdown
+    };
+
+    if (gradedResult && Array.isArray(gradedResult.wrongItemIds) && s.progress[courseId]) {
+      const masteryMap = s.progress[courseId].mastery;
+      gradedResult.wrongItemIds.forEach(function (itemId) {
+        if (!itemId) return;
+        const entry = masteryMap[itemId] || { seen: 0, correct: 0, wrong: 0, lastWrongAt: null, box: 0 };
+        entry.seen += 1;
+        entry.wrong += 1;
+        entry.lastWrongAt = Date.now();
+        entry.box = 0;
+        masteryMap[itemId] = entry;
+      });
+    }
+
+    save();
+    return s;
+  }
+
+  function getExamHistory(courseId) {
+    const s = getState();
+    const map = s.examHistory || {};
+    if (!courseId) return map;
+    const out = {};
+    Object.keys(map).forEach(function (eid) {
+      if (map[eid] && map[eid].courseId === courseId) {
+        out[eid] = map[eid];
+      }
+    });
+    return out;
+  }
+
   function consumeHeart() {
     const s = getState();
     if (s.settings.unlimitedHearts) return s.hearts.count;
@@ -435,6 +527,8 @@ window.LingoApp.Storage = (function () {
     isLessonUnlocked: isLessonUnlocked,
     recordAnswer: recordAnswer,
     recordLessonResult: recordLessonResult,
+    recordExamResult: recordExamResult,
+    getExamHistory: getExamHistory,
     consumeHeart: consumeHeart,
     refillHearts: refillHearts,
     syncHeartsRegen: syncHeartsRegen,

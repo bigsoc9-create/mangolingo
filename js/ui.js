@@ -5,6 +5,7 @@ window.LingoApp.UI = (function () {
   const Engine = window.LingoApp.Engine;
   const Audio = window.LingoApp.Audio;
   const Cloud = window.LingoApp.Cloud;
+  const Exam = window.LingoApp.Exam;
 
   function svgIcon(paths) {
     return '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
@@ -25,10 +26,17 @@ window.LingoApp.UI = (function () {
     bolt: svgIcon('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'),
     award: svgIcon('<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'),
     cloud: svgIcon('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>'),
+    clock: svgIcon('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'),
+    flag: svgIcon('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'),
+    clipboard: svgIcon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>'),
+    chevronLeft: svgIcon('<polyline points="15 18 9 12 15 6"/>'),
+    chevronRight: svgIcon('<polyline points="9 18 15 12 9 6"/>'),
     google: '<svg class="ui-icon google-g-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.3-2.04 3l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.46 0-.72-.06-1.41-.19-2.08H12z"/><path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.46l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22z"/><path fill="#4A90E2" d="M6.3 13.76a6.03 6.03 0 0 1 0-3.52V7.6H2.9a10 10 0 0 0 0 8.8l3.4-2.64z"/><path fill="#FBBC05" d="M12 6.04c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.6l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2z"/></svg>'
   };
 
   let sectionFilter = 'all';
+  let examFilter = 'all';
+  let examReadingOverride = null; // null (default per exam) | true | false
   let charSubTab = 'primary'; // primary | secondary | quiz
   let selectedKana = null;
   let dictSearch = '';
@@ -38,8 +46,9 @@ window.LingoApp.UI = (function () {
   let flashIndex = 0;
   let flashFlipped = false;
 
-  // Active lesson state
+  // Active lesson & exam state
   let runner = null;
+  let examRunner = null;
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -1801,10 +1810,571 @@ window.LingoApp.UI = (function () {
     }
   }
 
+  // ==================== MOCK EXAM TAB & CBT RUNNER ====================
+  function formatMmSs(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+
+  function renderExamTab() {
+    if (!Exam) return;
+    const s = Storage.getState();
+    const course = getCourse();
+    const catalog = Exam.getExamCatalog(s.activeCourse);
+    const history = Storage.getExamHistory(s.activeCourse);
+
+    let passedCount = 0;
+    let attemptedCount = 0;
+    let bestScoreSum = 0;
+    catalog.forEach(function (spec) {
+      const h = history[spec.examId];
+      if (h && h.attempts > 0) {
+        attemptedCount += 1;
+        bestScoreSum += (h.bestScore || 0);
+        if (h.passed) passedCount += 1;
+      }
+    });
+    const avgBest = attemptedCount > 0 ? Math.round(bestScoreSum / attemptedCount) : 0;
+    const readingToggleLabel = examReadingOverride === null
+      ? '시험지 읽기 표기: 실전 자동'
+      : (examReadingOverride ? '시험지 읽기 표기: 항상 표시' : '시험지 읽기 표기: 숨김 (실전)');
+
+    let html =
+      '<div class="exam-hero">' +
+        '<div class="exam-hero-top">' +
+          '<div>' +
+            '<div class="hero-eyebrow">' + esc(course.name) + ' · 급수별 모의평가</div>' +
+            '<h2 class="exam-hero-title">' + esc(course.name) + ' 실전 모의시험</h2>' +
+            '<p class="side-subtext" style="margin:6px 0 0">듣기 · 어휘 · 문법·독해 3영역 실전 모의고사를 제한 시간 안에 풀고 약점을 진단해 보세요.</p>' +
+          '</div>' +
+          '<button class="quick-toggle ' + (examReadingOverride === true ? 'active' : '') + '" id="exam-reading-toggle" type="button">' +
+            '<span class="qt-dot"></span><span>' + esc(readingToggleLabel) + '</span>' +
+          '</button>' +
+        '</div>' +
+        '<div class="exam-stats-row">' +
+          '<div class="exam-stat-chip"><span>모의고사 수</span><strong>' + catalog.length + '세트</strong></div>' +
+          '<div class="exam-stat-chip"><span>합격 완료</span><strong style="color:var(--correct)">' + passedCount + ' / ' + catalog.length + '</strong></div>' +
+          '<div class="exam-stat-chip"><span>최고 점수 평균</span><strong style="color:var(--accent)">' + (attemptedCount > 0 ? avgBest + '점' : '-') + '</strong></div>' +
+        '</div>' +
+        '<div class="section-filter-bar" style="margin-top:14px">' +
+          '<button class="filter-pill ' + (examFilter === 'all' ? 'active' : '') + '" data-efilter="all">전체 급수</button>';
+
+    course.sections.forEach(function (sec) {
+      html += '<button class="filter-pill ' + (examFilter === sec.id ? 'active' : '') + '" data-efilter="' + sec.id + '">' + esc(sec.level) + '</button>';
+    });
+    html += '</div></div>';
+
+    course.sections.forEach(function (sec) {
+      if (examFilter !== 'all' && examFilter !== sec.id) return;
+      const secExams = catalog.filter(function (e) { return e.sectionId === sec.id; });
+      html +=
+        '<div class="exam-section-block">' +
+          '<div class="exam-section-head">' +
+            '<span class="section-level-tag" style="background:' + sec.color + '">' + esc(sec.level) + '</span>' +
+            '<h3>' + esc(sec.title) + '</h3>' +
+          '</div>' +
+          '<div class="exam-grid">';
+
+      secExams.forEach(function (spec) {
+        const rec = history[spec.examId];
+        const statusCls = rec && rec.passed ? 'passed' : (rec && rec.attempts > 0 ? 'tried' : '');
+        const statusText = rec && rec.passed
+          ? '합격 · 최고 ' + rec.bestScore + '점'
+          : (rec && rec.attempts > 0 ? '최고 ' + rec.bestScore + '점 (' + rec.attempts + '회)' : '미응시');
+        const mins = Math.round(spec.durationSec / 60);
+
+        html +=
+          '<div class="exam-card" style="--exam-color:' + spec.color + '">' +
+            '<div class="exam-card-top">' +
+              '<span class="exam-set-badge">' + esc(spec.setBadge) + '</span>' +
+              '<span class="exam-status-pill ' + statusCls + '">' + esc(statusText) + '</span>' +
+            '</div>' +
+            '<h4 class="exam-card-title">' + esc(spec.title) + '</h4>' +
+            '<p class="exam-card-sub">' + esc(spec.subtitle) + '</p>' +
+            '<div class="exam-card-meta">' +
+              '<span>' + ICONS.clipboard + ' ' + spec.questionCount + '문항</span>' +
+              '<span>' + ICONS.clock + ' ' + mins + '분</span>' +
+              '<span>합격 ' + spec.passScore + '점</span>' +
+            '</div>' +
+            '<div class="exam-part-tags">' +
+              '<span>듣기 ' + spec.parts.listening + '</span>' +
+              '<span>어휘 ' + spec.parts.vocab + '</span>' +
+              '<span>문법·독해 ' + spec.parts.reading + '</span>' +
+            '</div>' +
+            '<button class="btn-primary exam-start-btn" data-start-exam="' + esc(spec.examId) + '" type="button">' +
+              (rec && rec.attempts > 0 ? '다시 응시하기' : '시험 응시하기') +
+            '</button>' +
+          '</div>';
+      });
+
+      html += '</div></div>';
+    });
+
+    const view = document.getElementById('main-view');
+    view.innerHTML = html;
+
+    const rToggle = document.getElementById('exam-reading-toggle');
+    if (rToggle) {
+      rToggle.addEventListener('click', function () {
+        if (examReadingOverride === null) examReadingOverride = true;
+        else if (examReadingOverride === true) examReadingOverride = false;
+        else examReadingOverride = null;
+        renderExamTab();
+      });
+    }
+
+    view.querySelectorAll('[data-efilter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        examFilter = btn.dataset.efilter;
+        renderExamTab();
+      });
+    });
+
+    view.querySelectorAll('[data-start-exam]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        startMockExam(s.activeCourse, btn.dataset.startExam);
+      });
+    });
+  }
+
+  function stopExamTimer() {
+    if (examRunner && examRunner.timerId) {
+      clearInterval(examRunner.timerId);
+      examRunner.timerId = null;
+    }
+  }
+
+  function updateExamTimerDisplay() {
+    if (!examRunner) return;
+    const pill = document.getElementById('exam-timer-pill');
+    if (!pill) return;
+    pill.textContent = formatMmSs(examRunner.remainingSec);
+    pill.classList.toggle('urgent', examRunner.remainingSec <= 60);
+  }
+
+  function startMockExam(courseId, examId) {
+    if (!Exam) return;
+    stopExamTimer();
+    const exam = Exam.generateMockExam(courseId, examId);
+    if (!exam) return;
+
+    const showReading = examReadingOverride !== null ? examReadingOverride : Boolean(exam.defaultShowReading);
+
+    examRunner = {
+      exam: exam,
+      index: 0,
+      answers: new Array(exam.questions.length).fill(null),
+      flagged: {},
+      playCounts: {},
+      showReading: showReading,
+      omrOpen: false,
+      remainingSec: exam.durationSec,
+      startedAt: Date.now(),
+      timerId: null,
+      finished: false,
+      report: null,
+      reviewFilter: 'all'
+    };
+
+    examRunner.timerId = setInterval(function () {
+      if (!examRunner || examRunner.finished) return;
+      examRunner.remainingSec -= 1;
+      updateExamTimerDisplay();
+      if (examRunner.remainingSec <= 0) {
+        submitMockExam(true);
+      }
+    }, 1000);
+
+    document.getElementById('exam-modal').classList.remove('hidden');
+    renderExamStep();
+  }
+
+  function renderExamOmr() {
+    const bar = document.getElementById('exam-omr-bar');
+    if (!bar || !examRunner) return;
+    const toggleVisible = examRunner.omrOpen && !examRunner.finished;
+    bar.classList.toggle('hidden', !toggleVisible);
+    if (!toggleVisible) return;
+
+    let answeredCount = 0;
+    examRunner.answers.forEach(function (a) { if (a !== null) answeredCount += 1; });
+
+    let html =
+      '<div class="exam-omr-top">' +
+        '<span>답안 마킹 현황 (' + answeredCount + ' / ' + examRunner.exam.questions.length + ')</span>' +
+        '<button class="btn-primary exam-omr-submit-btn" id="exam-omr-submit-btn" type="button">채점 제출</button>' +
+      '</div>' +
+      '<div class="exam-omr-grid">';
+
+    examRunner.exam.questions.forEach(function (q, idx) {
+      const isCur = idx === examRunner.index;
+      const isAns = examRunner.answers[idx] !== null;
+      const isFlag = Boolean(examRunner.flagged[idx]);
+      const cls = [
+        'omr-cell',
+        isCur ? 'current' : '',
+        isAns ? 'answered' : '',
+        isFlag ? 'flagged' : ''
+      ].filter(Boolean).join(' ');
+      html += '<button class="' + cls + '" data-omr-idx="' + idx + '" type="button">' + q.number + '</button>';
+    });
+
+    html += '</div>';
+    bar.innerHTML = html;
+
+    bar.querySelectorAll('[data-omr-idx]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!examRunner || examRunner.finished) return;
+        examRunner.index = Number(btn.dataset.omrIdx);
+        renderExamStep();
+      });
+    });
+
+    const submitBtn = document.getElementById('exam-omr-submit-btn');
+    if (submitBtn) {
+      submitBtn.addEventListener('click', function () {
+        requestSubmitExam();
+      });
+    }
+  }
+
+  function renderExamStep() {
+    if (!examRunner) return;
+    const exam = examRunner.exam;
+    const total = exam.questions.length;
+
+    document.getElementById('exam-title-label').textContent = exam.title;
+    const omrBtn = document.getElementById('exam-omr-toggle-btn');
+    const timerPill = document.getElementById('exam-timer-pill');
+    const footer = document.getElementById('exam-footer');
+    const body = document.getElementById('exam-body');
+
+    if (examRunner.finished) {
+      document.getElementById('exam-sub-counter').textContent = '성적 리포트';
+      if (omrBtn) omrBtn.classList.add('hidden');
+      if (timerPill) timerPill.classList.add('hidden');
+      if (footer) footer.classList.add('hidden');
+      renderExamOmr();
+      renderExamReport(body);
+      return;
+    }
+
+    if (omrBtn) omrBtn.classList.remove('hidden');
+    if (timerPill) timerPill.classList.remove('hidden');
+    if (footer) footer.classList.remove('hidden');
+    updateExamTimerDisplay();
+
+    const q = exam.questions[examRunner.index];
+    document.getElementById('exam-sub-counter').textContent = q.number + ' / ' + total + ' · ' + q.partLabel;
+
+    if (omrBtn) {
+      omrBtn.classList.toggle('active', examRunner.omrOpen);
+      let ansCnt = 0;
+      examRunner.answers.forEach(function (a) { if (a !== null) ansCnt += 1; });
+      omrBtn.textContent = 'OMR (' + ansCnt + '/' + total + ')';
+    }
+    renderExamOmr();
+
+    const prevBtn = document.getElementById('exam-prev-btn');
+    const flagBtn = document.getElementById('exam-flag-btn');
+    const nextBtn = document.getElementById('exam-next-btn');
+    if (prevBtn) prevBtn.disabled = examRunner.index === 0;
+    if (flagBtn) {
+      const isFlagged = Boolean(examRunner.flagged[examRunner.index]);
+      flagBtn.classList.toggle('active', isFlagged);
+      flagBtn.innerHTML = ICONS.flag + '<span>' + (isFlagged ? '체크됨' : '나중에 보기') + '</span>';
+    }
+    if (nextBtn) {
+      const isLast = examRunner.index === total - 1;
+      nextBtn.textContent = isLast ? '채점 제출하기' : '다음 문항';
+    }
+
+    const letters = ['A', 'B', 'C', 'D'];
+    const picked = examRunner.answers[examRunner.index];
+    const playCount = examRunner.playCounts[examRunner.index] || 0;
+
+    let html =
+      '<div class="exam-q-head">' +
+        '<span class="q-badge" style="margin:0">' + esc(q.partLabel) + ' · ' + q.number + '번</span>' +
+      '</div>' +
+      '<h2 class="q-prompt">' + esc(q.prompt) + '</h2>';
+
+    if (q.part === 'listening') {
+      html +=
+        '<div class="listen-controls">' +
+          '<button class="audio-btn audio-btn-lg" id="exam-speak-btn" type="button" aria-label="음성 듣기">' + ICONS.speaker + '</button>' +
+          '<button class="audio-btn-slow" id="exam-speak-slow-btn" type="button" title="천천히 듣기">0.7×</button>' +
+        '</div>' +
+        '<div class="exam-play-hint">재생 횟수: <strong>' + playCount + '</strong>회 · R 키로 다시 들을 수 있습니다</div>';
+    } else if (q.subtype === 'fill_blank') {
+      const chosenLbl = picked !== null && q.choices[picked] ? q.choices[picked].label : '___';
+      html +=
+        '<div class="blank-sentence-box" style="margin-bottom:18px">' +
+          esc(q.stemBefore) + '<span class="blank-slot">' + esc(chosenLbl) + '</span>' + esc(q.stemAfter) +
+        '</div>';
+    } else if (q.stemMain) {
+      html +=
+        '<div class="prompt-card">' +
+          (q.speakText && q.part !== 'reading' ? '<button class="audio-btn" id="exam-speak-btn" type="button" aria-label="발음 듣기">' + ICONS.speaker + '</button>' : '') +
+          '<div>' +
+            '<div class="prompt-main-text">' + esc(q.stemMain) + '</div>' +
+            (examRunner.showReading && q.stemReading ? '<div class="prompt-reading">' + esc(q.stemReading) + '</div>' : '') +
+          '</div>' +
+        '</div>';
+    }
+
+    html += '<div class="choices-grid">';
+    q.choices.forEach(function (c, idx) {
+      const isSelected = picked === idx;
+      html +=
+        '<button class="choice-card ' + (isSelected ? 'selected' : '') + '" data-exam-choice="' + idx + '" type="button">' +
+          '<div class="exam-choice-row">' +
+            '<span class="exam-choice-letter">' + letters[idx] + '</span>' +
+            '<div>' +
+              '<div class="choice-main">' + esc(c.label) + '</div>' +
+              (examRunner.showReading && c.reading ? '<div class="choice-reading">' + esc(c.reading) + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+        '</button>';
+    });
+    html += '</div>';
+
+    body.innerHTML = html;
+
+    body.querySelectorAll('[data-exam-choice]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!examRunner || examRunner.finished) return;
+        examRunner.answers[examRunner.index] = Number(btn.dataset.examChoice);
+        Audio.playTap();
+        renderExamStep();
+      });
+    });
+
+    const spBtn = document.getElementById('exam-speak-btn');
+    if (spBtn && q.speakText) {
+      spBtn.addEventListener('click', function () {
+        examRunner.playCounts[examRunner.index] = (examRunner.playCounts[examRunner.index] || 0) + 1;
+        Audio.speak(q.speakText, exam.ttsLang, false);
+        const hintEl = body.querySelector('.exam-play-hint strong');
+        if (hintEl) hintEl.textContent = String(examRunner.playCounts[examRunner.index]);
+      });
+    }
+
+    const spSlowBtn = document.getElementById('exam-speak-slow-btn');
+    if (spSlowBtn && q.speakText) {
+      spSlowBtn.addEventListener('click', function () {
+        examRunner.playCounts[examRunner.index] = (examRunner.playCounts[examRunner.index] || 0) + 1;
+        Audio.speak(q.speakText, exam.ttsLang, true);
+        const hintEl = body.querySelector('.exam-play-hint strong');
+        if (hintEl) hintEl.textContent = String(examRunner.playCounts[examRunner.index]);
+      });
+    }
+  }
+
+  function requestSubmitExam() {
+    if (!examRunner || examRunner.finished) return;
+    let unanswered = 0;
+    examRunner.answers.forEach(function (a) { if (a === null) unanswered += 1; });
+    const msg = unanswered > 0
+      ? '아직 풀지 않은 문항이 ' + unanswered + '개 있습니다. 이대로 채점할까요?'
+      : '모든 문항을 풀었습니다. 답안을 제출하고 채점할까요?';
+    if (window.confirm(msg)) {
+      submitMockExam(false);
+    }
+  }
+
+  function submitMockExam(autoTimedOut) {
+    if (!examRunner || examRunner.finished) return;
+    stopExamTimer();
+    const elapsed = Math.min(
+      examRunner.exam.durationSec,
+      Math.max(1, Math.round((Date.now() - examRunner.startedAt) / 1000))
+    );
+    const report = Exam.gradeExam(examRunner.exam, examRunner.answers, elapsed);
+    examRunner.finished = true;
+    examRunner.report = report;
+
+    Storage.recordExamResult(examRunner.exam.courseId, examRunner.exam.examId, report);
+    if (report.passed) {
+      Audio.playLevelUp();
+    } else {
+      Audio.playComplete();
+    }
+    if (autoTimedOut) {
+      showToast('시험 시간이 종료되어 자동 채점되었습니다.');
+    }
+    renderExamStep();
+  }
+
+  function renderExamReport(body) {
+    if (!examRunner || !examRunner.report) return;
+    const r = examRunner.report;
+    const letters = ['A', 'B', 'C', 'D'];
+    const filterMode = examRunner.reviewFilter || 'all';
+    const visibleItems = r.reviewItems.filter(function (it) {
+      return filterMode === 'wrong' ? !it.isCorrect : true;
+    });
+
+    let html =
+      '<div class="exam-report-card">' +
+        '<div class="exam-report-top">' +
+          '<div>' +
+            '<span class="exam-grade-pill ' + (r.passed ? 'passed' : 'failed') + '">' + esc(r.gradeLabel) + ' · 기준 ' + r.passScore + '점</span>' +
+            '<h2 class="exam-report-title">' + esc(r.title) + '</h2>' +
+          '</div>' +
+          '<div class="exam-score-big">' + r.score + '<small>점</small></div>' +
+        '</div>' +
+        '<div class="summary-stats" style="margin:16px 0">' +
+          '<div class="summary-stat-card"><strong>' + r.correctCount + ' / ' + r.totalCount + '</strong><span>정답 문항</span></div>' +
+          '<div class="summary-stat-card"><strong>' + formatMmSs(r.elapsedSeconds) + '</strong><span>소요 시간</span></div>' +
+          '<div class="summary-stat-card"><strong style="color:var(--mint)">+' + r.xpEarned + ' XP</strong><span>획득 경험치</span></div>' +
+        '</div>' +
+        '<div class="exam-breakdown-list">';
+
+    r.breakdown.forEach(function (b) {
+      html +=
+        '<div class="exam-breakdown-row">' +
+          '<div class="exam-breakdown-meta"><span>' + esc(b.label) + '</span><strong>' + b.correct + ' / ' + b.total + ' (' + b.pct + '%)</strong></div>' +
+          '<div class="xp-bar-track"><div class="xp-bar-fill" style="width:' + b.pct + '%;background:' + (b.pct >= 70 ? 'var(--correct)' : (b.pct >= 50 ? 'var(--gold)' : 'var(--wrong)')) + '"></div></div>' +
+        '</div>';
+    });
+
+    html +=
+        '</div>' +
+        '<div class="exam-reco-box">' + esc(r.recommendation) + '</div>' +
+        '<div class="exam-report-actions">' +
+          (r.wrongItemIds.length > 0 ? '<button class="btn-primary" id="exam-practice-wrong-btn" type="button">오답 바로 복습 (' + r.wrongItemIds.length + '개)</button>' : '') +
+          '<button class="btn-secondary" id="exam-retry-btn" type="button">다시 응시하기</button>' +
+          '<button class="btn-secondary" id="exam-done-btn" type="button">목록으로 돌아가기</button>' +
+        '</div>' +
+      '</div>';
+
+    html +=
+      '<div class="exam-review-head">' +
+        '<h3>문항별 해설 및 복습</h3>' +
+        '<div class="subtabs" style="margin:0">' +
+          '<button class="subtab-btn ' + (filterMode === 'all' ? 'active' : '') + '" data-rfilter="all">전체 (' + r.reviewItems.length + ')</button>' +
+          '<button class="subtab-btn ' + (filterMode === 'wrong' ? 'active' : '') + '" data-rfilter="wrong">오답만 (' + (r.totalCount - r.correctCount) + ')</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="exam-review-list">';
+
+    if (!visibleItems.length) {
+      html += '<div class="side-card" style="text-align:center">오답이 없습니다. 완벽합니다!</div>';
+    } else {
+      visibleItems.forEach(function (item) {
+        const q = item.question;
+        const myLabel = item.selectedIndex !== null && q.choices[item.selectedIndex]
+          ? letters[item.selectedIndex] + '. ' + q.choices[item.selectedIndex].label
+          : '미응답';
+        const ansLabel = q.choices[q.correctIndex]
+          ? letters[q.correctIndex] + '. ' + q.choices[q.correctIndex].label
+          : '';
+
+        html +=
+          '<div class="exam-review-item ' + (item.isCorrect ? 'correct' : 'wrong') + '">' +
+            '<div class="exam-review-top">' +
+              '<span class="exam-review-num">' + q.number + '번 · ' + esc(q.partLabel) + '</span>' +
+              '<div style="display:flex;align-items:center;gap:8px">' +
+                (q.speakText ? '<button class="audio-btn" style="width:32px;height:32px" data-exam-review-speak="' + esc(q.speakText) + '" type="button" aria-label="발음 듣기">' + ICONS.speaker + '</button>' : '') +
+                '<span class="exam-review-badge ' + (item.isCorrect ? 'correct' : 'wrong') + '">' + (item.isCorrect ? '정답' : '오답') + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="exam-review-prompt">' + esc(q.prompt) + (q.stemMain ? ' — ' + esc(q.stemMain) : (q.stemBefore || q.stemAfter ? ' — ' + esc(q.stemBefore) + ' ___ ' + esc(q.stemAfter) : '')) + '</div>' +
+            '<div class="exam-review-answers">' +
+              '<span>내 답: <strong>' + esc(myLabel) + '</strong></span>' +
+              (!item.isCorrect ? '<span>정답: <strong style="color:var(--correct)">' + esc(ansLabel) + '</strong></span>' : '') +
+            '</div>' +
+            '<div class="exam-review-explain">' + esc(q.explain) + '</div>' +
+          '</div>';
+      });
+    }
+    html += '</div>';
+
+    body.innerHTML = html;
+
+    body.querySelectorAll('[data-rfilter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        examRunner.reviewFilter = btn.dataset.rfilter;
+        renderExamReport(body);
+      });
+    });
+
+    body.querySelectorAll('[data-exam-review-speak]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Audio.speak(btn.dataset.examReviewSpeak, examRunner.exam.ttsLang, false);
+      });
+    });
+
+    const wrongPracticeBtn = document.getElementById('exam-practice-wrong-btn');
+    if (wrongPracticeBtn) {
+      wrongPracticeBtn.addEventListener('click', function () {
+        const cid = examRunner.exam.courseId;
+        closeExam();
+        startLesson(Engine.generateMistakeLesson(cid));
+      });
+    }
+
+    const retryBtn = document.getElementById('exam-retry-btn');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', function () {
+        startMockExam(examRunner.exam.courseId, examRunner.exam.examId);
+      });
+    }
+
+    const doneBtn = document.getElementById('exam-done-btn');
+    if (doneBtn) {
+      doneBtn.addEventListener('click', closeExam);
+    }
+  }
+
+  function prevExamQuestion() {
+    if (!examRunner || examRunner.finished || examRunner.index <= 0) return;
+    examRunner.index -= 1;
+    renderExamStep();
+  }
+
+  function nextExamQuestion() {
+    if (!examRunner || examRunner.finished) return;
+    if (examRunner.index < examRunner.exam.questions.length - 1) {
+      examRunner.index += 1;
+      renderExamStep();
+    } else {
+      requestSubmitExam();
+    }
+  }
+
+  function toggleExamFlag() {
+    if (!examRunner || examRunner.finished) return;
+    examRunner.flagged[examRunner.index] = !examRunner.flagged[examRunner.index];
+    renderExamStep();
+  }
+
+  function toggleExamOmr() {
+    if (!examRunner || examRunner.finished) return;
+    examRunner.omrOpen = !examRunner.omrOpen;
+    renderExamStep();
+  }
+
+  function closeExam() {
+    stopExamTimer();
+    examRunner = null;
+    const modal = document.getElementById('exam-modal');
+    if (modal) modal.classList.add('hidden');
+    renderAll();
+  }
+
+  function isExamActive() {
+    return Boolean(examRunner && !examRunner.finished);
+  }
+
   function renderMainView() {
     const tab = Storage.getState().activeTab;
     if (tab === 'learn') renderLearnTab();
     else if (tab === 'characters') renderCharactersTab();
+    else if (tab === 'exam') renderExamTab();
     else if (tab === 'practice') renderPracticeTab();
     else if (tab === 'dictionary') renderDictionaryTab();
     else renderProfileTab();
@@ -1831,6 +2401,49 @@ window.LingoApp.UI = (function () {
         if (runner.finished || window.confirm('레슨을 종료하고 나갈까요?')) {
           closeLesson();
         }
+        return;
+      }
+      if (examRunner) {
+        if (examRunner.finished || window.confirm('진행 중인 모의시험을 종료할까요? (현재 답안은 저장되지 않습니다)')) {
+          closeExam();
+        }
+        return;
+      }
+      return;
+    }
+
+    if (examRunner) {
+      if (examRunner.finished) {
+        if (e.key === 'Enter') closeExam();
+        return;
+      }
+      const q = examRunner.exam.questions[examRunner.index];
+      if (!q) return;
+
+      if (['1', '2', '3', '4'].indexOf(e.key) !== -1 && document.activeElement.tagName !== 'INPUT') {
+        const idx = Number(e.key) - 1;
+        if (q.choices && q.choices[idx]) {
+          examRunner.answers[examRunner.index] = idx;
+          Audio.playTap();
+          renderExamStep();
+        }
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevExamQuestion();
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextExamQuestion();
+        return;
+      }
+      if ((e.key === 'r' || e.key === 'R') && q.speakText && document.activeElement.tagName !== 'INPUT') {
+        examRunner.playCounts[examRunner.index] = (examRunner.playCounts[examRunner.index] || 0) + 1;
+        Audio.speak(q.speakText, examRunner.exam.ttsLang, false);
+        const hintEl = document.querySelector('#exam-body .exam-play-hint strong');
+        if (hintEl) hintEl.textContent = String(examRunner.playCounts[examRunner.index]);
         return;
       }
       return;
@@ -1891,6 +2504,13 @@ window.LingoApp.UI = (function () {
     submitCurrentQuestion: submitCurrentQuestion,
     skipCurrentQuestion: skipCurrentQuestion,
     isLessonActive: isLessonActive,
+    startMockExam: startMockExam,
+    prevExamQuestion: prevExamQuestion,
+    nextExamQuestion: nextExamQuestion,
+    toggleExamFlag: toggleExamFlag,
+    toggleExamOmr: toggleExamOmr,
+    closeExam: closeExam,
+    isExamActive: isExamActive,
     handleKeydown: handleKeydown,
     showToast: showToast,
     triggerGoogleSignIn: triggerGoogleSignIn,

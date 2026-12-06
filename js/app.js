@@ -109,16 +109,35 @@ window.LingoApp = window.LingoApp || {};
       }
     });
 
+    // Mock exam modal controls
+    const examCloseBtn = document.getElementById('exam-close-btn');
+    if (examCloseBtn) {
+      examCloseBtn.addEventListener('click', function () {
+        if (!UI.isExamActive() || window.confirm('진행 중인 모의시험을 종료할까요? (현재 답안은 저장되지 않습니다)')) {
+          UI.closeExam();
+        }
+      });
+    }
+    const examOmrBtn = document.getElementById('exam-omr-toggle-btn');
+    if (examOmrBtn) examOmrBtn.addEventListener('click', UI.toggleExamOmr);
+    const examPrevBtn = document.getElementById('exam-prev-btn');
+    if (examPrevBtn) examPrevBtn.addEventListener('click', UI.prevExamQuestion);
+    const examFlagBtn = document.getElementById('exam-flag-btn');
+    if (examFlagBtn) examFlagBtn.addEventListener('click', UI.toggleExamFlag);
+    const examNextBtn = document.getElementById('exam-next-btn');
+    if (examNextBtn) examNextBtn.addEventListener('click', UI.nextExamQuestion);
+
     document.addEventListener('keydown', UI.handleKeydown);
 
     if (Cloud) {
       Cloud.init(function (evt) {
+        const busy = UI.isLessonActive() || UI.isExamActive();
         if (evt && evt.type === 'auth_in') {
           UI.showToast('Google 계정과 동기화되었습니다.');
-        } else if (evt && evt.type === 'remote_sync' && !UI.isLessonActive()) {
+        } else if (evt && evt.type === 'remote_sync' && !busy) {
           UI.showToast('다른 기기의 학습 기록을 불러왔습니다.');
         }
-        if (!UI.isLessonActive()) {
+        if (!busy) {
           UI.renderAll();
         }
       });

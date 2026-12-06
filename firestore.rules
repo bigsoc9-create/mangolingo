@@ -19,6 +19,7 @@ rules_version = '2';
 //     - stats: map (required; numeric counters >= 0, nullable date strings <= 20 chars, unconstrained growing 'history' map)
 //     - hearts: map (optional; numeric 'count' and 'max' >= 0)
 //     - progress: map (required; optional 'zh' and 'ja' maps with unconstrained growing 'completedLessons' / 'mastery' maps)
+//     - examHistory: map (optional; unconstrained growing map of mock exam results)
 //
 // ===============================================================
 
@@ -120,7 +121,8 @@ service cloud.firestore {
           'settings',
           'stats',
           'hearts',
-          'progress'
+          'progress',
+          'examHistory'
         ]) &&
         state.activeCourse is string &&
         state.activeCourse in ['zh', 'ja'] &&
@@ -129,7 +131,8 @@ service cloud.firestore {
         (!('settings' in state) || state.settings is map) &&
         isValidStats(state.stats) &&
         (!('hearts' in state) || isValidHearts(state.hearts)) &&
-        isValidProgress(state.progress);
+        isValidProgress(state.progress) &&
+        (!('examHistory' in state) || state.examHistory is map);
     }
 
     function isValidUserDoc(data, userId) {

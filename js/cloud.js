@@ -95,6 +95,36 @@ window.LingoApp.Cloud = (function () {
     return out;
   }
 
+  function mergeExamHistory(aMap, bMap) {
+    const out = {};
+    const keys = Object.keys(aMap || {}).concat(Object.keys(bMap || {}));
+    keys.forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(out, k)) return;
+      const a = aMap && aMap[k];
+      const b = bMap && bMap[k];
+      if (a && !b) {
+        out[k] = clone(a);
+      } else if (!a && b) {
+        out[k] = clone(b);
+      } else if (a && b) {
+        const newer = (b.lastTakenAt || 0) >= (a.lastTakenAt || 0) ? b : a;
+        const bestEntry = (b.bestScore || 0) >= (a.bestScore || 0) ? b : a;
+        out[k] = {
+          examId: k,
+          courseId: newer.courseId || a.courseId || b.courseId,
+          attempts: Math.max(a.attempts || 0, b.attempts || 0),
+          bestScore: Math.max(a.bestScore || 0, b.bestScore || 0),
+          lastScore: newer.lastScore || 0,
+          passed: Boolean(a.passed || b.passed),
+          lastTakenAt: Math.max(a.lastTakenAt || 0, b.lastTakenAt || 0),
+          elapsedSeconds: newer.elapsedSeconds || 0,
+          bestBreakdown: bestEntry.bestBreakdown ? clone(bestEntry.bestBreakdown) : null
+        };
+      }
+    });
+    return out;
+  }
+
   function mergeStates(localState, remoteState) {
     if (!remoteState || typeof remoteState !== 'object') {
       return clone(localState);
@@ -177,7 +207,8 @@ window.LingoApp.Cloud = (function () {
           completedLessons: mergeCompletedLessons(aProg.ja && aProg.ja.completedLessons, bProg.ja && bProg.ja.completedLessons),
           mastery: mergeMastery(aProg.ja && aProg.ja.mastery, bProg.ja && bProg.ja.mastery)
         }
-      }
+      },
+      examHistory: mergeExamHistory(a.examHistory, b.examHistory)
     };
   }
 
