@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F2541B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>망고링고 — 중국어(HSK 1-3) & 일본어(JLPT N5-N4) 학습 스튜디오</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Top Tangerine Goal Ribbon -->
+    <div class="top-ribbon">
+      <div class="top-ribbon-inner">
+        <span id="ribbon-goal-text" class="ribbon-text">연속 학습 0일 · 오늘의 목표 0 / 50 XP</span>
+        <button id="ribbon-quick-btn" class="ribbon-cta-pill">빠른 복습</button>
+      </div>
+    </div>
+
+    <!-- Clean White Main Header -->
+    <header class="top-header">
+      <div class="top-header-inner">
+        <div class="header-left">
+          <button id="brand-home-btn" class="brand-logo" type="button" title="커리큘럼 홈으로">
+            <span class="brand-plus" aria-hidden="true">+</span>
+            <span class="brand-wordmark">망고링고</span>
+          </button>
+
+          <nav class="header-nav" id="desktop-nav" aria-label="주 메뉴">
+            <button class="nav-item active" data-tab="learn">커리큘럼</button>
+            <button class="nav-item" data-tab="characters">문자·성조</button>
+            <button class="nav-item" data-tab="practice">맞춤 복습</button>
+            <button class="nav-item" data-tab="dictionary">단어장</button>
+            <button class="nav-item" data-tab="profile">프로필</button>
+          </nav>
+        </div>
+
+        <div class="header-right">
+          <button class="quick-toggle" id="toggle-reading-btn" title="병음/후리가나 표시 전환">
+            <span class="qt-dot"></span>
+            <span id="toggle-reading-label">병음 ON</span>
+          </button>
+          <button class="quick-toggle" id="toggle-unlock-btn" title="전체 유닛 잠금 해제">
+            <span id="toggle-unlock-label">순차학습</span>
+          </button>
+          <button class="icon-btn" id="toggle-dark-btn" title="다크 모드 전환" aria-label="다크 모드"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+
+          <div class="header-stats">
+            <div class="stat-pill stat-streak" title="연속 학습일">
+              <span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c.5 4.2-3 6.2-3 10a5 5 0 0 0 10 0c0-3-1.8-5.4-3-6.8-.2 1.8-1.4 2.8-2.3 2.8-.9 0-1.7-.9-1.7-2.2V2z"/><path d="M8.5 14.5c0 2 1.6 3.5 3.5 3.5"/></svg></span>
+              <strong id="top-streak">0</strong>
+            </div>
+            <div class="stat-pill stat-xp" title="총 XP">
+              <span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+              <strong id="top-xp">0</strong>
+            </div>
+            <div class="stat-pill stat-hearts" id="top-hearts-pill" title="남은 하트 (클릭하여 회복)">
+              <span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+              <strong id="top-hearts">5</strong>
+            </div>
+          </div>
+
+          <button id="header-continue-btn" class="btn-primary header-cta-pill">학습 이어가기</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <div class="workspace">
+      <div class="content-layout">
+        <main id="main-view" class="main-view" aria-live="polite"></main>
+        <aside class="right-panel" id="right-panel"></aside>
+      </div>
+    </div>
+
+    <!-- Bottom Nav (Mobile) -->
+    <nav class="bottom-nav" id="mobile-nav" aria-label="모바일 메뉴">
+      <button class="bottom-nav-item active" data-tab="learn">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><small>학습</small>
+      </button>
+      <button class="bottom-nav-item" data-tab="characters">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><small>문자</small>
+      </button>
+      <button class="bottom-nav-item" data-tab="practice">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><small>복습</small>
+      </button>
+      <button class="bottom-nav-item" data-tab="dictionary">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><small>단어장</small>
+      </button>
+      <button class="bottom-nav-item" data-tab="profile">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><small>프로필</small>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Fullscreen Lesson Runner Overlay -->
+  <div id="lesson-modal" class="lesson-modal hidden" role="dialog" aria-modal="true" aria-label="레슨 진행">
+    <div class="lesson-studio-card">
+      <header class="lesson-header">
+        <button id="lesson-close-btn" class="lesson-close-btn" aria-label="레슨 나가기">✕</button>
+        <div class="lesson-progress-wrap">
+          <div class="lesson-progress-track">
+            <div id="lesson-progress-fill" class="lesson-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="lesson-header-right">
+          <span id="lesson-step-counter" class="lesson-step-counter">1 / 8</span>
+          <span id="lesson-combo-badge" class="combo-badge hidden">0연속</span>
+          <span id="lesson-hearts-display" class="lesson-hearts"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> <span>5</span></span>
+        </div>
+      </header>
+
+      <div id="lesson-banner" class="lesson-retry-banner hidden">
+        틀렸던 문제를 다시 풀어보세요.
+      </div>
+
+      <div id="lesson-body" class="lesson-body"></div>
+
+      <footer id="lesson-footer" class="lesson-footer">
+        <div id="lesson-feedback" class="lesson-feedback hidden" aria-live="polite"></div>
+        <div class="lesson-footer-bar">
+          <div class="lesson-footer-left">
+            <button id="lesson-skip-btn" class="btn-secondary">건너뛰기</button>
+          </div>
+          <div class="lesson-footer-right">
+            <button id="lesson-check-btn" class="btn-primary lesson-action-btn" disabled>확인하기</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+    <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+  </div>
+
+  <!-- Guidebook Modal -->
+  <div id="guidebook-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="단원 가이드북">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="guidebook-badge" class="modal-badge">가이드북</span>
+          <h2 id="guidebook-title">단원 가이드</h2>
+        </div>
+        <button id="guidebook-close-btn" class="modal-close-btn" aria-label="닫기">✕</button>
+      </div>
+      <div id="guidebook-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Classic Scripts (Works seamlessly over file:// and http://) -->
+  <script src="data/zh-data.js"></script>
+  <script src="data/ja-data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

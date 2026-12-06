@@ -1,0 +1,407 @@
+window.LingoApp = window.LingoApp || {};
+
+window.LingoApp.Storage = (function () {
+  const STORAGE_KEY = 'lingo_cjk_state_v1';
+  const HEART_REGEN_MS = 15 * 60 * 1000;
+  let memoryFallback = null;
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function yesterdayStr() {
+    const d = new Date(Date.now() - 86400000);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function defaultState() {
+    return {
+      activeCourse: 'zh',
+      activeTab: 'learn',
+      settings: {
+        showReading: true,
+        showRomaji: false,
+        soundOn: true,
+        darkMode: false,
+        unlimitedHearts: false,
+        unlockAll: false,
+        dailyGoal: 50
+      },
+      stats: {
+        totalXp: 0,
+        streak: 0,
+        lastStudyDate: null,
+        dailyXp: 0,
+        dailyDate: todayStr(),
+        lessonsCompleted: 0,
+        history: {}
+      },
+      hearts: {
+        count: 5,
+        max: 5,
+        lastLossAt: null
+      },
+      progress: {
+        zh: { completedLessons: {}, mastery: {} },
+        ja: { completedLessons: {}, mastery: {} }
+      }
+    };
+  }
+
+  function mergeDeep(base, saved) {
+    const out = JSON.parse(JSON.stringify(base));
+    if (!saved || typeof saved !== 'object') return out;
+    if (saved.activeCourse === 'zh' || saved.activeCourse === 'ja') out.activeCourse = saved.activeCourse;
+    if (saved.activeTab) out.activeTab = saved.activeTab;
+    if (saved.settings && typeof saved.settings === 'object') {
+      Object.assign(out.settings, saved.settings);
+    }
+    if (saved.stats && typeof saved.stats === 'object') {
+      Object.assign(out.stats, saved.stats);
+      if (!out.stats.history || typeof out.stats.history !== 'object') out.stats.history = {};
+    }
+    if (saved.hearts && typeof saved.hearts === 'object') {
+      Object.assign(out.hearts, saved.hearts);
+    }
+    if (saved.progress && typeof saved.progress === 'object') {
+      ['zh', 'ja'].forEach(function (cid) {
+        if (saved.progress[cid]) {
+          out.progress[cid].completedLessons = saved.progress[cid].completedLessons || {};
+          out.progress[cid].mastery = saved.progress[cid].mastery || {};
+        }
+      });
+    }
+    return out;
+  }
+
+  let state = null;
+
+  function readRaw() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return window.localStorage.getItem(STORAGE_KEY);
+      }
+    } catch (e) {}
+    return memoryFallback;
+  }
+
+  function writeRaw(str) {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(STORAGE_KEY, str);
+        return;
+      }
+    } catch (e) {}
+    memoryFallback = str;
+  }
+
+  function syncDailyRollover() {
+    const today = todayStr();
+    if (state.stats.dailyDate !== today) {
+      state.stats.dailyDate = today;
+      state.stats.dailyXp = state.stats.history[today] || 0;
+    }
+    // Reset streak if missed more than 1 day
+    if (state.stats.lastStudyDate) {
+      const last = state.stats.lastStudyDate;
+      if (last !== today && last !== yesterdayStr()) {
+        state.stats.streak = 0;
+      }
+    }
+  }
+
+  function syncHeartsRegen() {
+    if (!state) return;
+    if (state.hearts.count >= state.hearts.max) {
+      state.hearts.count = state.hearts.max;
+      state.hearts.lastLossAt = null;
+      return;
+    }
+    if (!state.hearts.lastLossAt) {
+      state.hearts.lastLossAt = Date.now();
+      return;
+    }
+    const elapsed = Date.now() - state.hearts.lastLossAt;
+    const gained = Math.floor(elapsed / HEART_REGEN_MS);
+    if (gained > 0) {
+      state.hearts.count = Math.min(state.hearts.max, state.hearts.count + gained);
+      if (state.hearts.count >= state.hearts.max) {
+        state.hearts.lastLossAt = null;
+      } else {
+        state.hearts.lastLossAt += gained * HEART_REGEN_MS;
+      }
+      save();
+    }
+  }
+
+  function load() {
+    const raw = readRaw();
+    let parsed = null;
+    if (raw) {
+      try {
+        parsed = JSON.parse(raw);
+      } catch (e) {
+        parsed = null;
+      }
+    }
+    state = mergeDeep(defaultState(), parsed);
+    syncDailyRollover();
+    syncHeartsRegen();
+    return state;
+  }
+
+  function save() {
+    if (!state) return;
+    writeRaw(JSON.stringify(state));
+  }
+
+  function getState() {
+    if (!state) load();
+    syncDailyRollover();
+    syncHeartsRegen();
+    return state;
+  }
+
+  function setActiveCourse(courseId) {
+    const s = getState();
+    if (courseId === 'zh' || courseId === 'ja') {
+      s.activeCourse = courseId;
+      save();
+    }
+  }
+
+  function setActiveTab(tab) {
+    const s = getState();
+    s.activeTab = tab;
+    save();
+  }
+
+  function updateSettings(partial) {
+    const s = getState();
+    Object.assign(s.settings, partial);
+    save();
+    return s.settings;
+  }
+
+  function makeLessonKey(unitId, lessonIndex) {
+    return unitId + '-l' + lessonIndex;
+  }
+
+  function isLessonCompleted(courseId, unitId, lessonIndex) {
+    const s = getState();
+    const key = makeLessonKey(unitId, lessonIndex);
+    return Boolean(s.progress[courseId] && s.progress[courseId].completedLessons[key]);
+  }
+
+  function isLessonUnlocked(courseId, unitIndex, lessonIndex) {
+    const s = getState();
+    if (s.settings.unlockAll) return true;
+    const course = window.LingoApp.COURSES && window.LingoApp.COURSES[courseId];
+    if (!course) return lessonIndex === 0 && unitIndex === 0;
+    const unit = course.units[unitIndex];
+    if (!unit) return false;
+
+    // Allow jumping to Lesson 1 of each Section entry (Unit 0, 3, 6) so HSK2/3 or N4 learners can start at their level
+    if (lessonIndex === 0 && (unitIndex === 0 || unitIndex === 3 || unitIndex === 6)) {
+      return true;
+    }
+
+    if (lessonIndex === 0) {
+      const prevUnit = course.units[unitIndex - 1];
+      if (!prevUnit) return true;
+      // Unlock next unit if previous unit has at least 4 lessons completed (or final lesson completed)
+      const completedInPrev = [0, 1, 2, 3, 4].filter(function (li) {
+        return isLessonCompleted(courseId, prevUnit.id, li);
+      }).length;
+      return completedInPrev >= 4 || isLessonCompleted(courseId, prevUnit.id, 4);
+    }
+
+    return isLessonCompleted(courseId, unit.id, lessonIndex - 1);
+  }
+
+  function recordAnswer(courseId, itemId, isCorrect) {
+    if (!itemId) return;
+    const s = getState();
+    const masteryMap = s.progress[courseId].mastery;
+    const prev = masteryMap[itemId] || { seen: 0, correct: 0, wrong: 0, lastWrongAt: null, box: 0 };
+    prev.seen += 1;
+    if (isCorrect) {
+      prev.correct += 1;
+      prev.box = Math.min(4, prev.box + 1);
+    } else {
+      prev.wrong += 1;
+      prev.lastWrongAt = Date.now();
+      prev.box = 0;
+    }
+    masteryMap[itemId] = prev;
+    save();
+  }
+
+  function recordLessonResult(courseId, lessonKey, xpEarned, accuracy, isChallenge) {
+    const s = getState();
+    syncDailyRollover();
+    const today = todayStr();
+    const yesterday = yesterdayStr();
+
+    s.stats.totalXp += xpEarned;
+    s.stats.dailyXp += xpEarned;
+    s.stats.lessonsCompleted += 1;
+    s.stats.history[today] = (s.stats.history[today] || 0) + xpEarned;
+
+    if (s.stats.lastStudyDate === today) {
+      if (s.stats.streak === 0) s.stats.streak = 1;
+    } else if (s.stats.lastStudyDate === yesterday) {
+      s.stats.streak += 1;
+    } else {
+      s.stats.streak = 1;
+    }
+    s.stats.lastStudyDate = today;
+
+    if (lessonKey && s.progress[courseId]) {
+      const prev = s.progress[courseId].completedLessons[lessonKey] || {
+        count: 0,
+        bestAccuracy: 0,
+        legendary: false,
+        updatedAt: 0
+      };
+      prev.count += 1;
+      prev.bestAccuracy = Math.max(prev.bestAccuracy, accuracy || 0);
+      if (isChallenge && accuracy >= 80) {
+        prev.legendary = true;
+      }
+      prev.updatedAt = Date.now();
+      s.progress[courseId].completedLessons[lessonKey] = prev;
+    }
+
+    save();
+    return s;
+  }
+
+  function consumeHeart() {
+    const s = getState();
+    if (s.settings.unlimitedHearts) return s.hearts.count;
+    if (s.hearts.count > 0) {
+      s.hearts.count -= 1;
+      if (!s.hearts.lastLossAt) {
+        s.hearts.lastLossAt = Date.now();
+      }
+      save();
+    }
+    return s.hearts.count;
+  }
+
+  function refillHearts(amount) {
+    const s = getState();
+    const add = typeof amount === 'number' ? amount : s.hearts.max;
+    s.hearts.count = Math.min(s.hearts.max, s.hearts.count + add);
+    if (s.hearts.count >= s.hearts.max) {
+      s.hearts.lastLossAt = null;
+    }
+    save();
+    return s.hearts.count;
+  }
+
+  function getMistakeItems(courseId) {
+    const s = getState();
+    const masteryMap = (s.progress[courseId] && s.progress[courseId].mastery) || {};
+    return Object.keys(masteryMap)
+      .filter(function (id) {
+        const entry = masteryMap[id];
+        return entry.wrong > 0 && entry.box < 3;
+      })
+      .sort(function (a, b) {
+        const ea = masteryMap[a];
+        const eb = masteryMap[b];
+        if (ea.box !== eb.box) return ea.box - eb.box;
+        return (eb.lastWrongAt || 0) - (ea.lastWrongAt || 0);
+      });
+  }
+
+  function getCourseStats(courseId) {
+    const s = getState();
+    const course = window.LingoApp.COURSES && window.LingoApp.COURSES[courseId];
+    const prog = s.progress[courseId] || { completedLessons: {}, mastery: {} };
+    let totalLessons = 0;
+    let doneLessons = 0;
+    let totalVocab = 0;
+    let masteredVocab = 0;
+    const sectionProgress = {};
+
+    if (course) {
+      course.sections.forEach(function (sec) {
+        sectionProgress[sec.id] = { total: 0, done: 0, level: sec.level, title: sec.title, color: sec.color };
+      });
+      course.units.forEach(function (unit) {
+        for (let i = 0; i < 5; i++) {
+          totalLessons += 1;
+          if (sectionProgress[unit.sectionId]) sectionProgress[unit.sectionId].total += 1;
+          if (prog.completedLessons[makeLessonKey(unit.id, i)]) {
+            doneLessons += 1;
+            if (sectionProgress[unit.sectionId]) sectionProgress[unit.sectionId].done += 1;
+          }
+        }
+        unit.vocab.forEach(function (v) {
+          totalVocab += 1;
+          const m = prog.mastery[v.id];
+          if (m && m.correct > 0) masteredVocab += 1;
+        });
+      });
+    }
+
+    return {
+      totalLessons: totalLessons,
+      doneLessons: doneLessons,
+      totalVocab: totalVocab,
+      masteredVocab: masteredVocab,
+      sectionProgress: sectionProgress
+    };
+  }
+
+  function exportJSON() {
+    return JSON.stringify(getState(), null, 2);
+  }
+
+  function importJSON(str) {
+    const parsed = JSON.parse(str);
+    state = mergeDeep(defaultState(), parsed);
+    syncDailyRollover();
+    syncHeartsRegen();
+    save();
+    return state;
+  }
+
+  function resetAll() {
+    state = defaultState();
+    save();
+    return state;
+  }
+
+  return {
+    load: load,
+    save: save,
+    getState: getState,
+    setActiveCourse: setActiveCourse,
+    setActiveTab: setActiveTab,
+    updateSettings: updateSettings,
+    makeLessonKey: makeLessonKey,
+    isLessonCompleted: isLessonCompleted,
+    isLessonUnlocked: isLessonUnlocked,
+    recordAnswer: recordAnswer,
+    recordLessonResult: recordLessonResult,
+    consumeHeart: consumeHeart,
+    refillHearts: refillHearts,
+    syncHeartsRegen: syncHeartsRegen,
+    getMistakeItems: getMistakeItems,
+    getCourseStats: getCourseStats,
+    exportJSON: exportJSON,
+    importJSON: importJSON,
+    resetAll: resetAll
+  };
+})();

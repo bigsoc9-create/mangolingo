@@ -1,0 +1,109 @@
+window.LingoApp = window.LingoApp || {};
+
+(function () {
+  function init() {
+    const Storage = window.LingoApp.Storage;
+    const Audio = window.LingoApp.Audio;
+    const UI = window.LingoApp.UI;
+    const Engine = window.LingoApp.Engine;
+
+    const state = Storage.load();
+    Audio.init(state.settings.soundOn);
+
+    // Navigation clicks
+    document.querySelectorAll('#desktop-nav .nav-item, #mobile-nav .bottom-nav-item').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Storage.setActiveTab(btn.dataset.tab);
+        UI.renderAll();
+      });
+    });
+
+    // Brand home & header/ribbon CTAs
+    const brandBtn = document.getElementById('brand-home-btn');
+    if (brandBtn) {
+      brandBtn.addEventListener('click', function () {
+        Storage.setActiveTab('learn');
+        UI.renderAll();
+      });
+    }
+
+    const ribbonQuickBtn = document.getElementById('ribbon-quick-btn');
+    if (ribbonQuickBtn) {
+      ribbonQuickBtn.addEventListener('click', function () {
+        const cid = Storage.getState().activeCourse;
+        UI.startLesson(Engine.generateQuickReviewLesson(cid));
+      });
+    }
+
+    const headerContinueBtn = document.getElementById('header-continue-btn');
+    if (headerContinueBtn) {
+      headerContinueBtn.addEventListener('click', function () {
+        UI.startNextRecommendedLesson();
+      });
+    }
+
+    // Top bar quick toggles
+    document.getElementById('toggle-reading-btn').addEventListener('click', function () {
+      const curr = Storage.getState().settings.showReading;
+      Storage.updateSettings({ showReading: !curr });
+      UI.renderAll();
+    });
+
+    document.getElementById('toggle-unlock-btn').addEventListener('click', function () {
+      const curr = Storage.getState().settings.unlockAll;
+      Storage.updateSettings({ unlockAll: !curr });
+      UI.renderAll();
+      UI.showToast(!curr ? '모든 단원(HSK 1-3 / N5-N4)이 열렸습니다.' : '순차 학습 모드로 전환했습니다.');
+    });
+
+    document.getElementById('toggle-dark-btn').addEventListener('click', function () {
+      const curr = Storage.getState().settings.darkMode;
+      Storage.updateSettings({ darkMode: !curr });
+      UI.renderAll();
+    });
+
+    document.getElementById('top-hearts-pill').addEventListener('click', function () {
+      const s = Storage.getState();
+      if (s.settings.unlimitedHearts) {
+        UI.showToast('무한 하트 모드가 켜져 있습니다.');
+        return;
+      }
+      UI.startLesson(Engine.generateHeartRefillLesson(s.activeCourse));
+    });
+
+    // Lesson modal controls
+    document.getElementById('lesson-close-btn').addEventListener('click', function () {
+      if (!UI.isLessonActive() || window.confirm('진행 중인 레슨을 종료할까요?')) {
+        UI.closeLesson();
+      }
+    });
+
+    document.getElementById('lesson-check-btn').addEventListener('click', function () {
+      UI.submitCurrentQuestion();
+    });
+
+    document.getElementById('lesson-skip-btn').addEventListener('click', function () {
+      UI.skipCurrentQuestion();
+    });
+
+    // Guidebook modal close
+    document.getElementById('guidebook-close-btn').addEventListener('click', function () {
+      document.getElementById('guidebook-modal').classList.add('hidden');
+    });
+    document.getElementById('guidebook-modal').addEventListener('click', function (e) {
+      if (e.target.id === 'guidebook-modal') {
+        document.getElementById('guidebook-modal').classList.add('hidden');
+      }
+    });
+
+    document.addEventListener('keydown', UI.handleKeydown);
+
+    UI.renderAll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

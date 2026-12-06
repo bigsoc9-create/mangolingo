@@ -1,0 +1,843 @@
+window.LingoApp = window.LingoApp || {};
+
+window.LingoApp.Engine = (function () {
+  const LESSON_META = [
+    { index: 0, stage: '1단계 · 입문', title: '핵심 어휘 익히기 A', subtitle: '전반부 단어를 먼저 보고 들으며 뜻을 익혀요', xp: 15, isChallenge: false },
+    { index: 1, stage: '2단계 · 읽기', title: '핵심 어휘 B & 문장 읽기', subtitle: '나머지 단어를 익히고 첫 예문을 해석해 봐요', xp: 15, isChallenge: false },
+    { index: 2, stage: '3단계 · 문법', title: '문법 패턴 & 빈칸 훈련', subtitle: '핵심 문법을 배우고 한 칸씩 빈칸을 채워요', xp: 20, isChallenge: false },
+    { index: 3, stage: '4단계 · 출력', title: '문장 조립 & 발음 입력', subtitle: '익힌 단어와 문장을 직접 조립하고 입력해요', xp: 25, isChallenge: false },
+    { index: 4, stage: '5단계 · 평가', title: '단원 마스터 챌린지', subtitle: '단원 전체 어휘·문법·문장을 종합 테스트해요', xp: 30, isChallenge: true }
+  ];
+
+  function shuffle(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function pickRandom(arr, n, excludeFn) {
+    const pool = excludeFn ? arr.filter(function (x) { return !excludeFn(x); }) : arr.slice();
+    return shuffle(pool).slice(0, n);
+  }
+
+  function getCourse(courseId) {
+    return window.LingoApp.COURSES && window.LingoApp.COURSES[courseId];
+  }
+
+  function getAllVocab(courseId) {
+    const course = getCourse(courseId);
+    if (!course) return [];
+    const list = [];
+    course.units.forEach(function (u) {
+      u.vocab.forEach(function (v) {
+        list.push(Object.assign({ unitId: u.id, unitNumber: u.number, sectionId: u.sectionId }, v));
+      });
+    });
+    return list;
+  }
+
+  function getAllSentences(courseId) {
+    const course = getCourse(courseId);
+    if (!course) return [];
+    const list = [];
+    course.units.forEach(function (u) {
+      u.sentences.forEach(function (s) {
+        list.push(Object.assign({ unitId: u.id, unitNumber: u.number, sectionId: u.sectionId }, s));
+      });
+    });
+    return list;
+  }
+
+  function makeVocabIntro(vocabItems, partLabel) {
+    return {
+      type: 'vocab_intro',
+      isIntro: true,
+      badge: '새 단어 익히기',
+      prompt: '먼저 아래 새 단어의 모양과 발음을 익혀 보세요',
+      subPrompt: partLabel || '',
+      items: vocabItems.map(function (v) {
+        return {
+          id: v.id,
+          text: v.text,
+          reading: v.reading,
+          romaji: v.romaji || '',
+          ko: v.ko,
+          pos: v.pos || '',
+          note: v.note || ''
+        };
+      }),
+      speakOnPrompt: vocabItems[0] ? vocabItems[0].text : null
+    };
+  }
+
+  function resolveTokenReading(courseId, text, unitVocab, allVocab) {
+    if (!text) return '';
+    if (unitVocab) {
+      const uv = unitVocab.find(function (v) { return v.text === text; });
+      if (uv && uv.reading) return uv.reading;
+    }
+    const course = getCourse(courseId);
+    if (course && course.tokenReadings && course.tokenReadings[text]) {
+      return course.tokenReadings[text];
+    }
+    const pool = allVocab || (courseId ? getAllVocab(courseId) : []);
+    const av = pool.find(function (v) { return v.text === text; });
+    if (av && av.reading) return av.reading;
+    return '';
+  }
+
+  function makeSentenceIntro(sentences, courseId, unitVocab, allVocab) {
+    return {
+      type: 'sentence_intro',
+      isIntro: true,
+      badge: '예문 미리보기',
+      prompt: '방금 배운 단어가 문장에서 어떻게 쓰이는지 확인해 보세요',
+      items: sentences.map(function (s) {
+        const tokens = s.tokens || [];
+        return {
+          id: s.id,
+          target: s.target,
+          reading: s.reading,
+          ko: s.ko,
+          tokens: tokens,
+          tokenItems: tokens.map(function (tk) {
+            return {
+              text: tk,
+              reading: resolveTokenReading(courseId, tk, unitVocab, allVocab)
+            };
+          }),
+          grammarTag: s.grammarTag || ''
+        };
+      }),
+      speakOnPrompt: sentences[0] ? sentences[0].target : null
+    };
+  }
+
+  function makeGrammarIntro(grammarPoint) {
+    return {
+      type: 'grammar_intro',
+      isIntro: true,
+      badge: '핵심 문법 패턴',
+      prompt: grammarPoint.pattern,
+      meaning: grammarPoint.meaning,
+      explanation: grammarPoint.explanation,
+      examples: grammarPoint.examples || [],
+      speakOnPrompt: (grammarPoint.examples && grammarPoint.examples[0]) ? grammarPoint.examples[0].target : null
+    };
+  }
+
+  function makeSentenceMeaning(sentence, poolSentences) {
+    const distractors = pickRandom(poolSentences, 3, function (s) {
+      return s.id === sentence.id || s.target === sentence.target || s.ko === sentence.ko;
+    });
+    const choices = shuffle([sentence].concat(distractors)).map(function (s) {
+      return {
+        id: s.id,
+        label: s.ko,
+        reading: '',
+        romaji: ''
+      };
+    });
+    return {
+      type: 'vocab_choice',
+      itemId: sentence.id,
+      badge: '문장 뜻 이해',
+      prompt: '이 문장의 알맞은 뜻을 고르세요',
+      promptMain: sentence.target,
+      promptReading: sentence.reading,
+      promptRomaji: sentence.romaji || '',
+      speakOnPrompt: sentence.target,
+      choices: choices,
+      correctIndex: choices.findIndex(function (c) { return c.id === sentence.id; }),
+      explain: sentence.target + ' (' + sentence.reading + ') = ' + sentence.ko
+    };
+  }
+
+  function makeVocabChoice(vocab, poolVocab, direction) {
+    const distractors = pickRandom(poolVocab, 3, function (v) {
+      return v.id === vocab.id || v.text === vocab.text || v.ko === vocab.ko;
+    });
+    if (direction === 'koToTarget') {
+      const choices = shuffle([vocab].concat(distractors)).map(function (v) {
+        return {
+          id: v.id,
+          label: v.text,
+          reading: v.reading,
+          romaji: v.romaji || '',
+          speakText: v.text
+        };
+      });
+      return {
+        type: 'vocab_choice',
+        itemId: vocab.id,
+        badge: '단어 뜻 맞히기',
+        prompt: '다음 뜻에 알맞은 표현을 고르세요',
+        promptMain: vocab.ko,
+        promptSub: vocab.pos ? '(' + vocab.pos + ')' : '',
+        speakOnPrompt: null,
+        choices: choices,
+        correctIndex: choices.findIndex(function (c) { return c.id === vocab.id; }),
+        explain: vocab.text + ' (' + vocab.reading + ') = ' + vocab.ko
+      };
+    }
+
+    const choices = shuffle([vocab].concat(distractors)).map(function (v) {
+      return {
+        id: v.id,
+        label: v.ko,
+        reading: '',
+        romaji: ''
+      };
+    });
+    return {
+      type: 'vocab_choice',
+      itemId: vocab.id,
+      badge: '어휘 선택',
+      prompt: '이 표현의 뜻은 무엇인가요?',
+      promptMain: vocab.text,
+      promptReading: vocab.reading,
+      promptRomaji: vocab.romaji || '',
+      speakOnPrompt: vocab.text,
+      choices: choices,
+      correctIndex: choices.findIndex(function (c) { return c.id === vocab.id; }),
+      explain: vocab.text + ' (' + vocab.reading + ') = ' + vocab.ko
+    };
+  }
+
+  function makeListenSelectVocab(vocab, poolVocab) {
+    const distractors = pickRandom(poolVocab, 3, function (v) {
+      return v.id === vocab.id || v.text === vocab.text || v.ko === vocab.ko;
+    });
+    const choices = shuffle([vocab].concat(distractors)).map(function (v) {
+      return {
+        id: v.id,
+        label: v.text,
+        reading: v.reading,
+        subLabel: v.ko
+      };
+    });
+    return {
+      type: 'listen_select',
+      itemId: vocab.id,
+      badge: '듣고 고르기',
+      prompt: '들리는 발음에 알맞은 단어를 고르세요',
+      speakText: vocab.text,
+      fallbackText: vocab.text + ' (' + vocab.reading + ')',
+      choices: choices,
+      correctIndex: choices.findIndex(function (c) { return c.id === vocab.id; }),
+      explain: vocab.text + ' (' + vocab.reading + ') = ' + vocab.ko
+    };
+  }
+
+  function makeListenSelectSentence(sentence, poolSentences) {
+    const distractors = pickRandom(poolSentences, 3, function (s) {
+      return s.id === sentence.id || s.target === sentence.target;
+    });
+    const choices = shuffle([sentence].concat(distractors)).map(function (s) {
+      return {
+        id: s.id,
+        label: s.ko,
+        reading: '',
+        targetHint: s.target
+      };
+    });
+    return {
+      type: 'listen_select',
+      itemId: sentence.id,
+      badge: '문장 듣기',
+      prompt: '음성을 듣고 알맞은 뜻을 고르세요',
+      speakText: sentence.target,
+      fallbackText: sentence.target + ' (' + sentence.reading + ')',
+      choices: choices,
+      correctIndex: choices.findIndex(function (c) { return c.id === sentence.id; }),
+      explain: sentence.target + ' (' + sentence.reading + ') → ' + sentence.ko
+    };
+  }
+
+  function makeWordBank(sentence, unitVocab, direction, courseId) {
+    const isKoToTarget = direction !== 'targetToKo';
+    const answerTokens = isKoToTarget ? sentence.tokens.slice() : sentence.koTokens.slice();
+    let distractorTokens = [];
+
+    if (isKoToTarget) {
+      distractorTokens = pickRandom(unitVocab, 6, function (v) {
+        return answerTokens.indexOf(v.text) !== -1;
+      })
+        .slice(0, 3)
+        .map(function (v) { return v.text; });
+    } else {
+      distractorTokens = pickRandom(unitVocab, 6, function (v) {
+        return answerTokens.indexOf(v.ko) !== -1;
+      })
+        .slice(0, 2)
+        .map(function (v) { return v.ko.split(' / ')[0]; });
+    }
+
+    const allVocab = courseId ? getAllVocab(courseId) : unitVocab;
+    const bankItems = shuffle(answerTokens.concat(distractorTokens)).map(function (text, idx) {
+      return {
+        tileId: 't' + idx,
+        text: text,
+        reading: isKoToTarget ? resolveTokenReading(courseId, text, unitVocab, allVocab) : ''
+      };
+    });
+
+    return {
+      type: 'word_bank',
+      itemId: sentence.id,
+      badge: isKoToTarget ? '문장 조립' : '문장 해석',
+      prompt: isKoToTarget ? '다음 뜻을 목표 언어로 조립하세요' : '이 문장을 한국어로 번역하세요',
+      promptMain: isKoToTarget ? sentence.ko : sentence.target,
+      promptReading: isKoToTarget ? '' : sentence.reading,
+      speakOnPrompt: isKoToTarget ? null : sentence.target,
+      speakAnswerText: sentence.target,
+      isTargetBank: isKoToTarget,
+      answerTokens: answerTokens,
+      bank: bankItems,
+      explain: sentence.target + ' (' + sentence.reading + ') = ' + sentence.ko
+    };
+  }
+
+  function makeMatchPairs(vocabList) {
+    const selected = vocabList.length <= 4 ? shuffle(vocabList) : pickRandom(vocabList, 4);
+    const pairs = selected.map(function (v, idx) {
+      return {
+        pairId: 'p' + idx,
+        itemId: v.id,
+        leftText: v.text,
+        leftReading: v.reading,
+        rightText: v.ko
+      };
+    });
+    return {
+      type: 'match_pairs',
+      itemId: selected[0] ? selected[0].id : null,
+      badge: '짝 맞추기',
+      prompt: '알맞은 단어와 뜻을 연결하세요',
+      pairs: pairs,
+      leftItems: shuffle(pairs.map(function (p) {
+        return { pairId: p.pairId, text: p.leftText, reading: p.leftReading };
+      })),
+      rightItems: shuffle(pairs.map(function (p) {
+        return { pairId: p.pairId, text: p.rightText };
+      })),
+      explain: '모든 짝을 연결했습니다!'
+    };
+  }
+
+  function makeFillBlank(sentence) {
+    const b = sentence.blank;
+    const correctObj = {
+      text: b.answer,
+      reading: b.answerReading || '',
+      isCorrect: true
+    };
+    const distractorObjs = (b.distractors || []).slice(0, 3).map(function (d) {
+      return {
+        text: d.text,
+        reading: d.reading || '',
+        isCorrect: false
+      };
+    });
+    const choices = shuffle([correctObj].concat(distractorObjs)).map(function (c, i) {
+      return {
+        id: 'fb' + i,
+        label: c.text,
+        reading: c.reading,
+        isCorrect: c.isCorrect
+      };
+    });
+    return {
+      type: 'fill_blank',
+      itemId: sentence.id,
+      badge: '문법 빈칸 채우기',
+      prompt: '빈칸에 알맞은 말을 고르세요',
+      before: b.before,
+      after: b.after,
+      koHint: sentence.ko,
+      hint: b.hint || '',
+      grammarTag: sentence.grammarTag || '',
+      speakAnswerText: sentence.target,
+      choices: choices,
+      correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+      explain: sentence.target + ' (' + sentence.reading + ') — ' + sentence.ko
+    };
+  }
+
+  function makeTypeReading(courseId, vocab) {
+    const isZh = courseId === 'zh';
+    return {
+      type: 'type_reading',
+      courseId: courseId,
+      itemId: vocab.id,
+      badge: isZh ? '병음 / 한자 입력' : '읽기 / 로마자 입력',
+      prompt: isZh
+        ? '이 단어의 병음(성조 생략 가능) 또는 한자를 입력하세요'
+        : '이 단어의 히라가나 또는 로마자를 입력하세요',
+      promptMain: vocab.text,
+      promptSub: vocab.ko,
+      speakOnPrompt: vocab.text,
+      acceptedTargets: [vocab.text, vocab.reading, vocab.romaji || ''].filter(Boolean),
+      exactReading: vocab.reading,
+      romaji: vocab.romaji || '',
+      placeholder: isZh
+        ? '병음을 입력하세요 (성조 기호·숫자 생략 가능)'
+        : '히라가나 또는 로마자로 읽기를 입력하세요',
+      explain: vocab.text + ' → ' + vocab.reading + (vocab.romaji ? ' [' + vocab.romaji + ']' : '') + ' (' + vocab.ko + ')'
+    };
+  }
+
+  function stripToneMarks(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ü/g, 'u')
+      .replace(/ǖ|ǘ|ǚ|ǜ/g, 'u')
+      .replace(/v/g, 'u');
+  }
+
+  function normalizeCommon(str) {
+    return String(str || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[?!.,。？！、・~\-'"`]/g, '')
+      .replace(/\s+/g, ' ');
+  }
+
+  function normalizeJapaneseRomaji(str) {
+    return normalizeCommon(str)
+      .replace(/shi/g, 'si')
+      .replace(/chi/g, 'ti')
+      .replace(/tsu/g, 'tu')
+      .replace(/fu/g, 'hu')
+      .replace(/ji/g, 'zi')
+      .replace(/ou/g, 'o')
+      .replace(/oo/g, 'o')
+      .replace(/uu/g, 'u')
+      .replace(/\s+/g, '');
+  }
+
+  function gradeTypingAnswer(input, question) {
+    const raw = String(input || '').trim();
+    if (!raw) return { correct: false, note: '' };
+
+    const normInput = normalizeCommon(raw);
+    const noSpaceInput = normInput.replace(/\s+/g, '');
+
+    if (question.courseId === 'zh') {
+      const tonedTargets = (question.acceptedTargets || []).map(normalizeCommon);
+      if (tonedTargets.indexOf(normInput) !== -1 || tonedTargets.map(function (t) { return t.replace(/\s+/g, ''); }).indexOf(noSpaceInput) !== -1) {
+        return { correct: true, note: '정확한 표기입니다!' };
+      }
+
+      const strippedInput = stripToneMarks(normInput).replace(/[1-5]/g, '').replace(/\s+/g, '');
+      const strippedTargets = (question.acceptedTargets || []).map(function (t) {
+        return stripToneMarks(normalizeCommon(t)).replace(/[1-5]/g, '').replace(/\s+/g, '');
+      });
+      if (strippedTargets.indexOf(strippedInput) !== -1) {
+        return {
+          correct: true,
+          note: '정답! 성조 표기는 "' + question.exactReading + '" 입니다.'
+        };
+      }
+      return { correct: false, note: '' };
+    }
+
+    // Japanese grading
+    const targets = (question.acceptedTargets || []).map(normalizeCommon);
+    const noSpaceTargets = targets.map(function (t) { return t.replace(/\s+/g, ''); });
+    if (targets.indexOf(normInput) !== -1 || noSpaceTargets.indexOf(noSpaceInput) !== -1) {
+      return { correct: true, note: '정확합니다!' };
+    }
+
+    const normRomajiInput = normalizeJapaneseRomaji(raw);
+    const normRomajiTargets = (question.acceptedTargets || []).map(normalizeJapaneseRomaji);
+    if (normRomajiTargets.indexOf(normRomajiInput) !== -1) {
+      return {
+        correct: true,
+        note: '정답! 히라가나 표기는 "' + question.exactReading + '" 입니다.'
+      };
+    }
+
+    return { correct: false, note: '' };
+  }
+
+  function generateLesson(courseId, unitId, lessonIndex) {
+    const course = getCourse(courseId);
+    if (!course) throw new Error('Unknown course: ' + courseId);
+    const unit = course.units.find(function (u) { return u.id === unitId; });
+    if (!unit) throw new Error('Unknown unit: ' + unitId);
+
+    const allVocab = getAllVocab(courseId);
+    const allSentences = getAllSentences(courseId);
+    const unitVocab = unit.vocab;
+    const unitSentences = unit.sentences;
+    const meta = LESSON_META[lessonIndex] || LESSON_META[0];
+    const questions = [];
+
+    const half = Math.ceil(unitVocab.length / 2);
+    const vocabA = unitVocab.slice(0, half);
+    const vocabB = unitVocab.slice(half);
+    const sentA = unitSentences.slice(0, 4);
+    const sentB = unitSentences.slice(4, 8);
+    const gpList = (unit.guidebook && unit.guidebook.grammarPoints) || [];
+    const gp0 = gpList[0];
+    const gp1 = gpList[1] || gp0;
+
+    if (lessonIndex === 0) {
+      // STEP 01: 어휘 입문 A (단어 먼저 학습 -> 인식 퀴즈 -> 듣기 -> 짝 맞추기)
+      questions.push(makeVocabIntro(vocabA.slice(0, 3), '핵심 어휘 1/2'));
+      questions.push(makeVocabChoice(vocabA[0], allVocab, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabA[1], allVocab, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabA[2], allVocab, 'targetToKo'));
+      questions.push(makeVocabIntro(vocabA.slice(3), '핵심 어휘 2/2'));
+      questions.push(makeVocabChoice(vocabA[3], allVocab, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabA[4 % vocabA.length], allVocab, 'targetToKo'));
+      questions.push(makeListenSelectVocab(vocabA[1], allVocab));
+      questions.push(makeMatchPairs(vocabA.slice(0, 4)));
+    } else if (lessonIndex === 1) {
+      // STEP 02: 어휘 입문 B & 첫 문장 읽기
+      questions.push(makeVocabIntro(vocabB.slice(0, 3), '추가 어휘 1/2'));
+      questions.push(makeVocabChoice(vocabB[0], allVocab, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabB[1], allVocab, 'targetToKo'));
+      questions.push(makeVocabIntro(vocabB.slice(3), '추가 어휘 2/2'));
+      questions.push(makeVocabChoice(vocabB[3], allVocab, 'targetToKo'));
+      questions.push(makeVocabChoice(vocabB[4 % vocabB.length], allVocab, 'targetToKo'));
+      questions.push(makeMatchPairs(vocabB.slice(0, 4)));
+      questions.push(makeVocabChoice(vocabA[0], allVocab, 'koToTarget'));
+      questions.push(makeVocabChoice(vocabB[2], allVocab, 'koToTarget'));
+      questions.push(makeSentenceIntro([sentA[0], sentA[1]], courseId, unitVocab, allVocab));
+      questions.push(makeSentenceMeaning(sentA[0], allSentences));
+      questions.push(makeListenSelectSentence(sentA[1], allSentences));
+    } else if (lessonIndex === 2) {
+      // STEP 03: 문법 패턴 & 빈칸 훈련
+      if (gp0) questions.push(makeGrammarIntro(gp0));
+      questions.push(makeFillBlank(sentA[0]));
+      questions.push(makeFillBlank(sentA[1]));
+      questions.push(makeWordBank(sentA[2], unitVocab, 'targetToKo', courseId));
+      if (gp1) questions.push(makeGrammarIntro(gp1));
+      questions.push(makeFillBlank(sentB[0]));
+      questions.push(makeFillBlank(sentB[1]));
+      questions.push(makeListenSelectSentence(sentB[2], allSentences));
+    } else if (lessonIndex === 3) {
+      // STEP 04: 문장 조립 & 발음 입력 (충분히 익힌 단어·문장만 능동 출력)
+      questions.push(makeVocabChoice(vocabA[2], allVocab, 'koToTarget'));
+      questions.push(makeTypeReading(courseId, vocabA[0]));
+      questions.push(makeTypeReading(courseId, vocabB[0]));
+      questions.push(makeWordBank(sentA[0], unitVocab, 'koToTarget', courseId));
+      questions.push(makeWordBank(sentA[1], unitVocab, 'koToTarget', courseId));
+      questions.push(makeFillBlank(sentA[3]));
+      questions.push(makeWordBank(sentB[0], unitVocab, 'koToTarget', courseId));
+      questions.push(makeWordBank(sentB[1], unitVocab, 'koToTarget', courseId));
+      questions.push(makeTypeReading(courseId, vocabB[3]));
+    } else {
+      // STEP 05: 단원 마스터 챌린지 (10문제 종합 평가)
+      questions.push(makeVocabChoice(vocabA[3], allVocab, 'koToTarget'));
+      questions.push(makeListenSelectVocab(vocabB[1], allVocab));
+      questions.push(makeMatchPairs([vocabA[0], vocabA[2], vocabB[0], vocabB[2]]));
+      questions.push(makeFillBlank(sentA[2]));
+      questions.push(makeWordBank(sentA[3], unitVocab, 'koToTarget', courseId));
+      questions.push(makeListenSelectSentence(sentB[3], allSentences));
+      questions.push(makeTypeReading(courseId, vocabA[4 % vocabA.length]));
+      questions.push(makeFillBlank(sentB[2]));
+      questions.push(makeWordBank(sentB[3], unitVocab, 'koToTarget', courseId));
+      questions.push(makeTypeReading(courseId, vocabB[2]));
+    }
+
+    return {
+      id: unitId + '-l' + lessonIndex,
+      mode: 'lesson',
+      courseId: courseId,
+      unitId: unitId,
+      unitTitle: unit.title,
+      lessonIndex: lessonIndex,
+      title: unit.number + '단원 · ' + meta.title,
+      subtitle: meta.subtitle,
+      xpReward: meta.xp,
+      isChallenge: meta.isChallenge,
+      questions: questions
+    };
+  }
+
+  function getStudiedPool(courseId) {
+    const course = getCourse(courseId);
+    const state = window.LingoApp.Storage.getState();
+    const completed = (state.progress[courseId] && state.progress[courseId].completedLessons) || {};
+    const studiedUnitIds = {};
+    Object.keys(completed).forEach(function (k) {
+      const uid = k.replace(/-l\d+$/, '');
+      studiedUnitIds[uid] = true;
+    });
+
+    let units = course.units.filter(function (u) { return studiedUnitIds[u.id]; });
+    if (!units.length) {
+      units = course.units.slice(0, 3);
+    }
+    const vocab = [];
+    const sentences = [];
+    units.forEach(function (u) {
+      u.vocab.forEach(function (v) { vocab.push(v); });
+      u.sentences.forEach(function (s) { sentences.push(s); });
+    });
+    return { vocab: vocab, sentences: sentences };
+  }
+
+  function generateMistakeLesson(courseId) {
+    const mistakeIds = window.LingoApp.Storage.getMistakeItems(courseId);
+    const allVocab = getAllVocab(courseId);
+    const allSentences = getAllSentences(courseId);
+    const questions = [];
+
+    mistakeIds.slice(0, 8).forEach(function (id, idx) {
+      const v = allVocab.find(function (x) { return x.id === id; });
+      if (v) {
+        if (idx % 3 === 0) questions.push(makeVocabChoice(v, allVocab, 'koToTarget'));
+        else if (idx % 3 === 1) questions.push(makeListenSelectVocab(v, allVocab));
+        else questions.push(makeTypeReading(courseId, v));
+        return;
+      }
+      const s = allSentences.find(function (x) { return x.id === id; });
+      if (s) {
+        if (idx % 2 === 0) questions.push(makeFillBlank(s));
+        else questions.push(makeWordBank(s, allVocab, 'koToTarget', courseId));
+      }
+    });
+
+    if (!questions.length) {
+      return generateQuickReviewLesson(courseId);
+    }
+
+    return {
+      id: null,
+      mode: 'practice',
+      courseId: courseId,
+      title: '오답 집중 복습',
+      subtitle: '틀렸던 표현을 다시 정확히 익혀요',
+      xpReward: 20,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
+  function generateQuickReviewLesson(courseId) {
+    const pool = getStudiedPool(courseId);
+    const allVocab = getAllVocab(courseId);
+    const allSentences = getAllSentences(courseId);
+    const vPick = shuffle(pool.vocab);
+    const sPick = shuffle(pool.sentences);
+
+    const questions = [
+      makeVocabChoice(vPick[0], allVocab, 'targetToKo'),
+      makeListenSelectVocab(vPick[1], allVocab),
+      makeFillBlank(sPick[0]),
+      makeWordBank(sPick[1], pool.vocab, 'koToTarget', courseId),
+      makeMatchPairs(vPick.slice(2, 6)),
+      makeTypeReading(courseId, vPick[6 % vPick.length]),
+      makeListenSelectSentence(sPick[2], allSentences),
+      makeFillBlank(sPick[3])
+    ];
+
+    return {
+      id: null,
+      mode: 'practice',
+      courseId: courseId,
+      title: '5분 빠른 복습',
+      subtitle: '학습한 범위에서 고른 핵심 혼합 퀴즈',
+      xpReward: 20,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
+  function generateListeningDrill(courseId) {
+    const pool = getStudiedPool(courseId);
+    const allVocab = getAllVocab(courseId);
+    const allSentences = getAllSentences(courseId);
+    const vPick = shuffle(pool.vocab);
+    const sPick = shuffle(pool.sentences);
+
+    const questions = [
+      makeListenSelectVocab(vPick[0], allVocab),
+      makeListenSelectVocab(vPick[1], allVocab),
+      makeListenSelectSentence(sPick[0], allSentences),
+      makeListenSelectVocab(vPick[2], allVocab),
+      makeListenSelectSentence(sPick[1], allSentences),
+      makeListenSelectVocab(vPick[3], allVocab),
+      makeListenSelectSentence(sPick[2], allSentences),
+      makeListenSelectSentence(sPick[3], allSentences)
+    ];
+
+    return {
+      id: null,
+      mode: 'practice',
+      courseId: courseId,
+      title: '듣기 집중 훈련',
+      subtitle: '원어민 발음을 듣고 의미를 맞혀 보세요',
+      xpReward: 20,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
+  function generateHeartRefillLesson(courseId) {
+    const pool = getStudiedPool(courseId);
+    const allVocab = getAllVocab(courseId);
+    const vPick = shuffle(pool.vocab);
+    const sPick = shuffle(pool.sentences);
+
+    const questions = [
+      makeVocabChoice(vPick[0], allVocab, 'targetToKo'),
+      makeVocabChoice(vPick[1], allVocab, 'koToTarget'),
+      makeMatchPairs(vPick.slice(2, 6)),
+      makeFillBlank(sPick[0]),
+      makeListenSelectVocab(vPick[6 % vPick.length], allVocab)
+    ];
+
+    return {
+      id: null,
+      mode: 'heart_refill',
+      courseId: courseId,
+      title: '하트 회복 연습',
+      subtitle: '5문제를 완료하면 하트 2개가 회복됩니다.',
+      xpReward: 10,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
+  function generateCharacterQuiz(courseId, scriptType) {
+    const charData = window.LingoApp.CHARACTERS && window.LingoApp.CHARACTERS[courseId];
+    const questions = [];
+
+    if (courseId === 'zh') {
+      const allItems = [];
+      charData.toneDrills.forEach(function (grp) {
+        grp.items.forEach(function (it) {
+          allItems.push(Object.assign({ group: grp.group }, it));
+        });
+      });
+      const picked = shuffle(allItems).slice(0, 8);
+      picked.forEach(function (item) {
+        const sameGroup = charData.toneDrills.find(function (g) { return g.group === item.group; });
+        const pool = (sameGroup && sameGroup.items.length >= 4) ? sameGroup.items : shuffle(allItems).slice(0, 4);
+        const choices = shuffle(pool).slice(0, 4).map(function (p, idx) {
+          return {
+            id: 'zhc-' + idx,
+            label: p.reading + ' (' + (p.tone === 0 ? '경성' : p.tone + '성') + ')',
+            reading: p.text + ' · ' + p.ko,
+            isCorrect: p.reading === item.reading && p.text === item.text
+          };
+        });
+        if (!choices.some(function (c) { return c.isCorrect; })) {
+          choices[0] = {
+            id: 'zhc-fix',
+            label: item.reading + ' (' + item.tone + '성)',
+            reading: item.text + ' · ' + item.ko,
+            isCorrect: true
+          };
+        }
+        questions.push({
+          type: 'listen_select',
+          itemId: null,
+          badge: '성조 구별 퀴즈',
+          prompt: '들리는 음절의 성조와 병음을 고르세요',
+          speakText: item.text,
+          fallbackText: item.text + ' (' + item.ko + ')',
+          choices: choices,
+          correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+          explain: item.text + ' [' + item.reading + ', ' + item.tone + '성] = ' + item.ko
+        });
+      });
+      return {
+        id: null,
+        mode: 'char_quiz',
+        courseId: courseId,
+        title: '중국어 성조 구별 퀴즈',
+        subtitle: '1성~4성의 높낮이 변화를 귀로 구별해 보세요',
+        xpReward: 15,
+        isChallenge: false,
+        questions: questions
+      };
+    }
+
+    // Japanese Kana Quiz
+    const mode = scriptType === 'katakana' ? 'katakana' : 'hiragana';
+    const rawList = charData[mode].basic.filter(Boolean);
+    const picked = shuffle(rawList).slice(0, 8);
+    picked.forEach(function (item, idx) {
+      const distractors = pickRandom(rawList, 3, function (x) { return x.char === item.char; });
+      const isListen = idx % 2 === 1;
+      if (isListen) {
+        const choices = shuffle([item].concat(distractors)).map(function (c, i) {
+          return {
+            id: 'jk-' + i,
+            label: c.char,
+            reading: c.romaji + ' (' + c.ko + ')',
+            isCorrect: c.char === item.char
+          };
+        });
+        questions.push({
+          type: 'listen_select',
+          itemId: null,
+          badge: mode === 'katakana' ? '가타카나 듣기' : '히라가나 듣기',
+          prompt: '들리는 발음에 알맞은 글자를 고르세요',
+          speakText: item.char,
+          fallbackText: item.romaji + ' (' + item.ko + ')',
+          choices: choices,
+          correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+          explain: item.char + ' = ' + item.romaji + ' (' + item.ko + ')'
+        });
+      } else {
+        const choices = shuffle([item].concat(distractors)).map(function (c, i) {
+          return {
+            id: 'jv-' + i,
+            label: c.romaji + ' (' + c.ko + ')',
+            reading: '',
+            isCorrect: c.char === item.char
+          };
+        });
+        questions.push({
+          type: 'vocab_choice',
+          itemId: null,
+          badge: mode === 'katakana' ? '가타카나 읽기' : '히라가나 읽기',
+          prompt: '이 글자의 발음은 무엇인가요?',
+          promptMain: item.char,
+          promptReading: '',
+          speakOnPrompt: item.char,
+          choices: choices,
+          correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+          explain: item.char + ' = ' + item.romaji + ' (' + item.ko + ') · ' + item.mnemonic
+        });
+      }
+    });
+
+    return {
+      id: null,
+      mode: 'char_quiz',
+      courseId: courseId,
+      title: mode === 'katakana' ? '가타카나 집중 퀴즈' : '히라가나 집중 퀴즈',
+      subtitle: '일본어 문자의 모양과 소리를 빠르게 익혀요',
+      xpReward: 15,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
+  return {
+    LESSON_META: LESSON_META,
+    generateLesson: generateLesson,
+    generateMistakeLesson: generateMistakeLesson,
+    generateQuickReviewLesson: generateQuickReviewLesson,
+    generateListeningDrill: generateListeningDrill,
+    generateHeartRefillLesson: generateHeartRefillLesson,
+    generateCharacterQuiz: generateCharacterQuiz,
+    gradeTypingAnswer: gradeTypingAnswer,
+    stripToneMarks: stripToneMarks,
+    resolveTokenReading: resolveTokenReading
+  };
+})();
