@@ -1171,6 +1171,397 @@ window.LingoApp.Engine = (function () {
     };
   }
 
+  function detectSyllableTone(syllable) {
+    const s = String(syllable || '').normalize('NFC');
+    if (/[āēīōūǖĀĒĪŌŪǕ]/.test(s)) return 1;
+    if (/[áéíóúǘÁÉÍÓÚǗ]/.test(s)) return 2;
+    if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(s)) return 3;
+    if (/[àèìòùǜÀÈÌÒÙǛ]/.test(s)) return 4;
+    return 0;
+  }
+
+  function splitPinyinSyllables(reading) {
+    const clean = String(reading || '').normalize('NFC').toLowerCase();
+    const parts = clean.split(/[\s'’‘\/\-]+/).filter(Boolean);
+    const out = [];
+    const V = 'aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜv';
+    const re = new RegExp(
+      '(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?' +
+      '(?:i[' + V + ']ng|u[' + V + ']ng|[' + V + ']{1,3})' +
+      '(?:ng(?![aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜvr])|n(?![aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜvg])|r(?![aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜv]))?',
+      'g'
+    );
+    parts.forEach(function (part) {
+      const m = part.match(re);
+      if (m) m.forEach(function (syl) { out.push(syl); });
+    });
+    return out;
+  }
+
+  function formatToneSandhiNote(text, tones) {
+    const chars = String(text || '');
+    const notes = [];
+    if (chars.indexOf('不') !== -1 && chars.length > 1) {
+      const bIdx = chars.indexOf('不');
+      if (tones[bIdx] === 2) {
+        notes.push('변조(变调): "不(bù)"가 4성 앞에서 2성(bú)으로 바뀝니다.');
+      }
+    }
+    if (chars.indexOf('一') !== -1 && chars.length > 1) {
+      const yIdx = chars.indexOf('一');
+      if (tones[yIdx] === 2 || tones[yIdx] === 4) {
+        notes.push('변조(变调): "一(yī)"은 4성 앞에서 2성(yí), 1·2·3성 앞에서 4성(yì)으로 바뀝니다.');
+      }
+    }
+    return notes.join(' ');
+  }
+
+  function generateTonePickDrill(scope) {
+    const mode = scope === 'pair' || scope === 'mixed' ? scope : 'single';
+    const singlePool = [];
+    const pairPool = [];
+    const seenSingle = {};
+    const seenPair = {};
+
+    const charData = window.LingoApp.CHARACTERS && window.LingoApp.CHARACTERS.zh;
+    if (charData && Array.isArray(charData.toneDrills)) {
+      charData.toneDrills.forEach(function (grp) {
+        grp.items.forEach(function (it) {
+          if (it.tone >= 1 && it.tone <= 4 && !seenSingle[it.text]) {
+            seenSingle[it.text] = true;
+            singlePool.push({ id: null, text: it.text, reading: it.reading, ko: it.ko, tones: [it.tone] });
+          }
+        });
+      });
+    }
+
+    getAllVocab('zh').forEach(function (v) {
+      const chars = String(v.text || '').match(/[\u4e00-\u9fff]/g) || [];
+      if (chars.length !== v.text.length) return;
+      if (chars.length !== 1 && chars.length !== 2) return;
+      const syls = splitPinyinSyllables(v.reading);
+      if (syls.length !== chars.length) return;
+      const tones = syls.map(detectSyllableTone);
+      if (tones.some(function (t) { return t < 1 || t > 4; })) return;
+      if (chars.length === 1 && !seenSingle[v.text]) {
+        seenSingle[v.text] = true;
+        singlePool.push({ id: v.id, text: v.text, reading: v.reading, ko: v.ko, tones: tones });
+      } else if (chars.length === 2 && !seenPair[v.text]) {
+        seenPair[v.text] = true;
+        pairPool.push({ id: v.id, text: v.text, reading: v.reading, ko: v.ko, tones: tones });
+      }
+    });
+
+    let picked = [];
+    if (mode === 'single') {
+      picked = shuffle(singlePool).slice(0, 10);
+    } else if (mode === 'pair') {
+      picked = shuffle(pairPool).slice(0, 10);
+    } else {
+      picked = shuffle(shuffle(singlePool).slice(0, 5).concat(shuffle(pairPool).slice(0, 5)));
+    }
+
+    const TONE_DEFS = [
+      { tone: 1, label: '1성 (ˉ)', desc: '55 높고 평평하게', path: 'M 10 14 L 54 14' },
+      { tone: 2, label: '2성 (ˊ)', desc: '35 아래에서 위로', path: 'M 10 34 Q 32 30 54 12' },
+      { tone: 3, label: '3성 (ˇ)', desc: '214 내려갔다 올라', path: 'M 10 26 Q 28 40 54 18' },
+      { tone: 4, label: '4성 (ˋ)', desc: '51 위에서 강하게 뚝', path: 'M 10 12 L 54 36' }
+    ];
+
+    const questions = picked.map(function (item) {
+      const sandhi = formatToneSandhiNote(item.text, item.tones);
+      const baseExplain = item.text + ' [' + item.reading + '] = ' + item.ko + (sandhi ? ' · ' + sandhi : '');
+      const toneless = stripToneMarks(item.reading);
+
+      if (item.tones.length === 1) {
+        const correctTone = item.tones[0];
+        const choices = TONE_DEFS.map(function (td) {
+          return {
+            id: 'tp-' + td.tone,
+            label: td.label,
+            reading: td.desc,
+            toneNum: td.tone,
+            svgPath: td.path
+          };
+        });
+        return {
+          type: 'tone_pick',
+          isSingleTone: true,
+          itemId: item.id,
+          badge: '1음절 성조 판별',
+          prompt: '들리는 발음의 성조(1~4성)를 고르세요',
+          promptMain: item.text,
+          promptSub: toneless + ' · ' + item.ko,
+          speakText: item.text,
+          fallbackText: toneless + ' (' + item.ko + ')',
+          choices: choices,
+          correctIndex: correctTone - 1,
+          explain: baseExplain
+        };
+      }
+
+      const trueKey = item.tones[0] + '-' + item.tones[1];
+      const comboPool = [];
+      for (let a = 1; a <= 4; a++) {
+        for (let b = 1; b <= 4; b++) {
+          const k = a + '-' + b;
+          if (k !== trueKey) comboPool.push([a, b]);
+        }
+      }
+      const distCombos = shuffle(comboPool).slice(0, 3);
+      const choices = shuffle([item.tones].concat(distCombos)).map(function (pair, idx) {
+        const k = pair[0] + '-' + pair[1];
+        return {
+          id: 'tp2-' + idx,
+          label: pair[0] + '성 + ' + pair[1] + '성',
+          reading: (pair[0] === 1 ? 'ˉ' : pair[0] === 2 ? 'ˊ' : pair[0] === 3 ? 'ˇ' : 'ˋ') + ' + ' +
+            (pair[1] === 1 ? 'ˉ' : pair[1] === 2 ? 'ˊ' : pair[1] === 3 ? 'ˇ' : 'ˋ'),
+          isCorrect: k === trueKey
+        };
+      });
+      return {
+        type: 'tone_pick',
+        isSingleTone: false,
+        itemId: item.id,
+        badge: '2음절 성조 조합',
+        prompt: '두 글자의 실제 성조 조합을 고르세요',
+        promptMain: item.text,
+        promptSub: toneless + ' · ' + item.ko,
+        speakText: item.text,
+        fallbackText: toneless + ' (' + item.ko + ')',
+        choices: choices,
+        correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+        explain: baseExplain
+      };
+    });
+
+    const titleMap = {
+      single: '1음절 성조 판별 드릴',
+      pair: '2음절 성조 조합 드릴',
+      mixed: '성조 종합 믹스 드릴'
+    };
+
+    return {
+      id: null,
+      mode: 'tone_drill',
+      courseId: 'zh',
+      title: titleMap[mode],
+      subtitle: '경성 제외 순수 1~4성 및 不/一 변조 집중 훈련',
+      xpReward: 15,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
+  function generateLengthPickDrill(category) {
+    const allPairs = window.LingoApp.JA_MINIMAL_PAIRS || [];
+    const cat = category === 'long' || category === 'geminate' ? category : 'all';
+    const filtered = cat === 'all'
+      ? allPairs
+      : allPairs.filter(function (p) { return p.category === cat; });
+    const picked = shuffle(filtered).slice(0, 10);
+
+    const questions = picked.map(function (pair) {
+      const targetSide = Math.random() < 0.5 ? pair.a : pair.b;
+      const choices = [pair.a, pair.b].map(function (side, idx) {
+        return {
+          id: pair.id + '-' + idx,
+          label: side.reading,
+          text: side.text,
+          reading: side.text !== side.reading ? (side.text + ' · ' + side.ko) : side.ko,
+          romaji: side.romaji,
+          isCorrect: side.reading === targetSide.reading && side.ko === targetSide.ko
+        };
+      });
+      return {
+        type: 'length_pick',
+        pairCategory: pair.category,
+        itemId: null,
+        badge: pair.category === 'long' ? '장음 길이 구별' : '촉음(っ) 구별',
+        prompt: '들리는 발음의 정확한 박자·표기를 고르세요',
+        speakText: targetSide.reading,
+        fallbackText: targetSide.ko + ' (' + targetSide.romaji + ')',
+        choices: choices,
+        correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+        explain: pair.a.reading + '(' + pair.a.ko + ') ↔ ' + pair.b.reading + '(' + pair.b.ko + ') · ' + pair.tip
+      };
+    });
+
+    const titleMap = {
+      all: '일본어 장음·촉음 최소대립쌍 드릴',
+      long: '장음(長音) 길이 집중 구별',
+      geminate: '촉음(っ) 받침 박자 집중 구별'
+    };
+
+    return {
+      id: null,
+      mode: 'length_drill',
+      courseId: 'ja',
+      title: titleMap[cat],
+      subtitle: '비슷한 소리의 길이 차이(1박 vs 2박)를 귀로 구별해요',
+      xpReward: 15,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
+  function generateHanjaBridgeQuiz(courseId, mode) {
+    const bridge = window.LingoApp.HANJA_BRIDGE || { sameMeaning: [], falseFriends: [] };
+    const isJa = courseId === 'ja';
+    const questions = [];
+
+    if (mode === 'false_friend') {
+      const pool = (bridge.falseFriends || []).filter(function (it) {
+        return isJa ? Boolean(it.ja) : Boolean(it.zh);
+      });
+      const picked = shuffle(pool).slice(0, 10);
+      picked.forEach(function (item) {
+        const trueTarget = isJa ? item.ja : item.zh;
+        const trueReading = isJa ? item.jaReading : item.zhReading;
+        const trueMeaning = isJa ? item.jaMeaning : item.zhMeaning;
+
+        const wrongCandidates = [{ text: item.koMeaning }];
+        shuffle(pool).forEach(function (other) {
+          if (other.id === item.id) return;
+          const m = isJa ? other.jaMeaning : other.zhMeaning;
+          if (m && m !== trueMeaning && m !== item.koMeaning && !wrongCandidates.some(function (x) { return x.text === m; })) {
+            wrongCandidates.push({ text: m });
+          }
+        });
+
+        const choiceObjs = shuffle([{ text: trueMeaning, ok: true }].concat(wrongCandidates.slice(0, 3)))
+          .slice(0, 4)
+          .map(function (c, idx) {
+            return {
+              id: 'ff-' + idx,
+              label: c.text,
+              reading: '',
+              isCorrect: Boolean(c.ok)
+            };
+          });
+
+        questions.push({
+          type: 'vocab_choice',
+          itemId: null,
+          badge: '동형이의어 주의 퀴즈',
+          prompt: (isJa ? '일본어' : '중국어') + '에서 이 한자어의 실제 뜻은?',
+          promptMain: trueTarget,
+          promptReading: trueReading,
+          promptSub: '한국어 함정 힌트: ' + item.hanja,
+          speakOnPrompt: trueTarget,
+          choices: choiceObjs,
+          correctIndex: choiceObjs.findIndex(function (c) { return c.isCorrect; }),
+          explain: item.trapNote
+        });
+      });
+
+      return {
+        id: null,
+        mode: 'hanja_bridge_quiz',
+        courseId: courseId,
+        title: (isJa ? '일본어' : '중국어') + ' 동형이의어 주의 퀴즈',
+        subtitle: '한국어 한자와 모양은 같지만 뜻이 다른 함정 단어를 정복해요',
+        xpReward: 20,
+        isChallenge: false,
+        questions: questions
+      };
+    }
+
+    // cognate mode
+    const pool = bridge.sameMeaning || [];
+    const picked = shuffle(pool).slice(0, 10);
+    picked.forEach(function (item) {
+      const targetWord = isJa ? item.ja : item.zh;
+      const targetReading = isJa ? item.jaReading : item.zhReading;
+      const others = shuffle(pool.filter(function (o) {
+        const w = isJa ? o.ja : o.zh;
+        return o.id !== item.id && w !== targetWord;
+      })).slice(0, 3);
+
+      const choices = shuffle([item].concat(others)).map(function (c, idx) {
+        const w = isJa ? c.ja : c.zh;
+        const r = isJa ? c.jaReading : c.zhReading;
+        return {
+          id: 'cog-' + idx,
+          label: w,
+          reading: r,
+          speakText: w,
+          isCorrect: c.id === item.id
+        };
+      });
+
+      questions.push({
+        type: 'vocab_choice',
+        itemId: null,
+        badge: '같은 뜻 한자어 연결',
+        prompt: '한국어 한자어에 대응하는 ' + (isJa ? '일본어' : '중국어') + '를 고르세요',
+        promptMain: item.ko + ' (' + item.hanja + ')',
+        promptReading: '',
+        promptSub: item.category,
+        speakOnPrompt: null,
+        choices: choices,
+        correctIndex: choices.findIndex(function (c) { return c.isCorrect; }),
+        explain: '한: ' + item.ko + '(' + item.hanja + ') · 중: ' + item.zh + '(' + item.zhReading + ') · 일: ' + item.ja + '(' + item.jaReading + ')'
+      });
+    });
+
+    return {
+      id: null,
+      mode: 'hanja_bridge_quiz',
+      courseId: courseId,
+      title: (isJa ? '일본어' : '중국어') + ' 한자어 연결 퀴즈',
+      subtitle: '한국어 어휘력으로 한중일 공통 한자어를 빠르게 확장해요',
+      xpReward: 20,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
+  function generateDictationDrill(courseId, sectionId) {
+    const composeMod = window.LingoApp.Compose;
+    const allItems = composeMod ? composeMod.getItems(courseId) : [];
+    const filtered = (!sectionId || sectionId === 'all')
+      ? allItems
+      : allItems.filter(function (it) { return it.sectionId === sectionId; });
+    const picked = shuffle(filtered.length ? filtered : allItems).slice(0, 8);
+    const isZh = courseId === 'zh';
+
+    const questions = picked.map(function (item) {
+      return {
+        type: 'dictation',
+        courseId: courseId,
+        itemId: item.id,
+        badge: '문장 받아쓰기 (' + (item.sectionLevel || '') + ')',
+        prompt: '들리는 문장을 그대로 받아 적어 보세요',
+        speakText: item.target,
+        fallbackText: '뜻 힌트: ' + item.ko,
+        koHint: item.ko,
+        composeItem: item,
+        placeholder: isZh
+          ? '중국어 한자 또는 병음(예: wo xihuan he cha) 입력...'
+          : '일본어 한자·가나 또는 로마자 입력...',
+        explain: item.target + ' (' + item.reading + ') = ' + item.ko
+      };
+    });
+
+    const course = getCourse(courseId);
+    const secObj = (course && sectionId && sectionId !== 'all')
+      ? course.sections.find(function (s) { return s.id === sectionId; })
+      : null;
+    const scopeLabel = secObj ? secObj.level : '전체 급수';
+
+    return {
+      id: null,
+      mode: 'dictation_drill',
+      courseId: courseId,
+      title: scopeLabel + ' 문장 받아쓰기',
+      subtitle: '음성을 듣고 0.7배속과 함께 문장 전체를 받아 적어 보세요',
+      xpReward: 25,
+      isChallenge: false,
+      questions: questions
+    };
+  }
+
   return {
     LESSON_META: LESSON_META,
     getUnitLessonMeta: getUnitLessonMeta,
@@ -1183,6 +1574,11 @@ window.LingoApp.Engine = (function () {
     generateHeartRefillLesson: generateHeartRefillLesson,
     generateCharacterQuiz: generateCharacterQuiz,
     generateVocabDrill: generateVocabDrill,
+    detectSyllableTone: detectSyllableTone,
+    generateTonePickDrill: generateTonePickDrill,
+    generateLengthPickDrill: generateLengthPickDrill,
+    generateHanjaBridgeQuiz: generateHanjaBridgeQuiz,
+    generateDictationDrill: generateDictationDrill,
     pickDistinctVocab: pickDistinctVocab,
     gradeTypingAnswer: gradeTypingAnswer,
     stripToneMarks: stripToneMarks,

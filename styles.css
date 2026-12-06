@@ -4332,3 +4332,296 @@ body.dark .vocab-unit-card {
     padding-bottom: 84px;
   }
 }
+
+/* ==================== PHASE 3 DRILLS & HANJA BRIDGE ==================== */
+.tone-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.tone-pick-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.tone-mini-svg {
+  flex-shrink: 0;
+}
+
+.length-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.length-pick-card {
+  padding: 18px 16px;
+}
+
+.sandhi-box {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.minimal-pair-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.minimal-pair-row {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.minimal-pair-sides {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.minimal-side-btn {
+  flex: 1;
+  min-width: 150px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.minimal-side-btn:hover {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.minimal-kana {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.minimal-side-btn small {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.minimal-vs {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.minimal-pair-tip {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.hanja-bridge-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hanja-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.hanja-card-ko {
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hanja-card-ko strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.hanja-orig {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.hanja-card-langs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.hanja-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 170px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.hanja-lang-btn.focus-lang {
+  border-color: var(--border-strong);
+  background: var(--bg-soft);
+}
+
+.hanja-lang-btn:hover {
+  border-color: var(--accent-strong);
+}
+
+.hanja-lang-btn small {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.hanja-lang-btn strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.hanja-lang-btn span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--reading);
+  font-weight: 600;
+}
+
+.false-friends-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.false-friend-card {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ff-hanja {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.ff-ko-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.ff-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ff-col {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ff-lang-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--reading);
+}
+
+.ff-speak-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  text-align: left;
+  padding: 2px 0;
+}
+
+.ff-meaning {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ff-trap-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 780px) {
+  .tone-pick-grid,
+  .length-pick-grid,
+  .false-friends-grid {
+    grid-template-columns: 1fr;
+  }
+  .hanja-card-langs {
+    justify-content: flex-start;
+  }
+}

@@ -36,12 +36,19 @@ window.LingoApp.UI = (function () {
     undo: svgIcon('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'),
     trash: svgIcon('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
     play: svgIcon('<polygon points="5 3 19 12 5 21 5 3"/>'),
+    compass: svgIcon('<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>'),
+    layers: svgIcon('<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>'),
     google: '<svg class="ui-icon google-g-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.3-2.04 3l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.46 0-.72-.06-1.41-.19-2.08H12z"/><path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.46l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.9v2.64A10 10 0 0 0 12 22z"/><path fill="#4A90E2" d="M6.3 13.76a6.03 6.03 0 0 1 0-3.52V7.6H2.9a10 10 0 0 0 0 8.8l3.4-2.64z"/><path fill="#FBBC05" d="M12 6.04c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.9 7.6l3.4 2.64c.8-2.41 3.05-4.2 5.7-4.2z"/></svg>'
   };
 
   let sectionFilter = 'all';
   let expandedUnits = {};
-  let trainingSubTab = 'characters'; // characters | compose | exam
+  let trainingSubTab = 'characters'; // characters | sound | dictation | hanja | compose | exam
+  let soundDrillFilter = 'all'; // all | long | geminate
+  let dictationLevel = 'all';
+  let hanjaMode = 'same'; // same | false_friend
+  let hanjaCategory = 'all';
+  let hanjaSearch = '';
   let examFilter = 'all';
   let examReadingOverride = null; // null (default per exam) | true | false
   let charSubTab = 'primary'; // primary | secondary | quiz | writing
@@ -107,8 +114,10 @@ window.LingoApp.UI = (function () {
     return raw;
   }
 
+  const TRAINING_SUBTABS = ['characters', 'sound', 'dictation', 'hanja', 'compose', 'exam'];
+
   function normalizeTab(tab) {
-    if (tab === 'characters' || tab === 'compose' || tab === 'exam') {
+    if (TRAINING_SUBTABS.indexOf(tab) !== -1) {
       trainingSubTab = tab;
       return 'training';
     }
@@ -120,7 +129,7 @@ window.LingoApp.UI = (function () {
     const s = Storage.getState();
     const targetTab = normalizeTab(tab || 'learn');
     const prevSub = trainingSubTab;
-    if (subTab && (subTab === 'characters' || subTab === 'compose' || subTab === 'exam')) {
+    if (subTab && TRAINING_SUBTABS.indexOf(subTab) !== -1) {
       trainingSubTab = subTab;
     }
     const changed = normalizeTab(s.activeTab) !== targetTab || prevSub !== trainingSubTab;
@@ -134,11 +143,21 @@ window.LingoApp.UI = (function () {
 
   function renderTrainingHubBar() {
     const cid = Storage.getState().activeCourse;
-    const charLabel = cid === 'zh' ? '문자·성조' : '문자·가나';
+    const isZh = cid === 'zh';
+    const items = [
+      { id: 'characters', label: isZh ? '문자·필기' : '가나·필기', icon: ICONS.pen },
+      { id: 'sound', label: isZh ? '성조 드릴' : '장음·촉음', icon: ICONS.headphones },
+      { id: 'dictation', label: '받아쓰기', icon: ICONS.speaker },
+      { id: 'hanja', label: '한자 다리', icon: ICONS.layers },
+      { id: 'compose', label: '작문', icon: ICONS.check },
+      { id: 'exam', label: '모의시험', icon: ICONS.clipboard }
+    ];
     return '<div class="training-hub-tabs" role="tablist" aria-label="연습 세부 메뉴">' +
-      '<button type="button" class="training-hub-tab ' + (trainingSubTab === 'characters' ? 'active' : '') + '" data-trtab="characters" role="tab" aria-selected="' + (trainingSubTab === 'characters' ? 'true' : 'false') + '">' + ICONS.pen + ' <span>' + charLabel + '</span></button>' +
-      '<button type="button" class="training-hub-tab ' + (trainingSubTab === 'compose' ? 'active' : '') + '" data-trtab="compose" role="tab" aria-selected="' + (trainingSubTab === 'compose' ? 'true' : 'false') + '">' + ICONS.check + ' <span>작문</span></button>' +
-      '<button type="button" class="training-hub-tab ' + (trainingSubTab === 'exam' ? 'active' : '') + '" data-trtab="exam" role="tab" aria-selected="' + (trainingSubTab === 'exam' ? 'true' : 'false') + '">' + ICONS.clipboard + ' <span>모의시험</span></button>' +
+      items.map(function (it) {
+        const active = trainingSubTab === it.id;
+        return '<button type="button" class="training-hub-tab ' + (active ? 'active' : '') + '" data-trtab="' + it.id + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '">' +
+          it.icon + ' <span>' + it.label + '</span></button>';
+      }).join('') +
     '</div>';
   }
 
@@ -2579,6 +2598,85 @@ window.LingoApp.UI = (function () {
           '</div>' +
         '</div>' +
         '<input id="typing-answer-input" class="typing-input" lang="' + langAttr(cid) + '" type="text" autocomplete="off" placeholder="' + esc(q.placeholder) + '" value="' + esc(runner.typingValue) + '" ' + (runner.checked ? 'disabled' : '') + '>';
+    } else if (q.type === 'tone_pick') {
+      html +=
+        '<div class="listen-controls">' +
+          '<button class="audio-btn audio-btn-lg" id="q-speak-btn" aria-label="성조 발음 듣기">' + ICONS.speaker + '</button>' +
+          '<button class="audio-btn-slow" id="q-speak-slow-btn" title="천천히 듣기">0.7×</button>' +
+        '</div>' +
+        '<div class="prompt-card" style="justify-content:center;text-align:center;flex-direction:column;gap:6px">' +
+          '<div class="prompt-main-text" lang="zh-CN" style="font-size:34px">' + esc(q.promptMain) + '</div>' +
+          '<div class="prompt-sub">' + esc(q.promptSub) + '</div>' +
+        '</div>' +
+        '<div class="tone-pick-grid">';
+      q.choices.forEach(function (c, idx) {
+        let cls = 'tone-pick-card choice-card';
+        if (runner.checked) {
+          if (idx === q.correctIndex) cls += ' correct';
+          else if (idx === runner.selectedIdx) cls += ' wrong';
+        } else if (idx === runner.selectedIdx) {
+          cls += ' selected';
+        }
+        html +=
+          '<button class="' + cls + '" data-choice="' + idx + '" ' + (runner.checked ? 'disabled' : '') + '>' +
+            '<span class="choice-num">' + (idx + 1) + '</span>' +
+            (c.svgPath
+              ? '<svg class="tone-mini-svg" width="64" height="44" viewBox="0 0 64 46" aria-hidden="true">' +
+                  '<line x1="6" y1="12" x2="58" y2="12" stroke="var(--border)" stroke-dasharray="2"/>' +
+                  '<line x1="6" y1="24" x2="58" y2="24" stroke="var(--border)" stroke-dasharray="2"/>' +
+                  '<line x1="6" y1="36" x2="58" y2="36" stroke="var(--border)" stroke-dasharray="2"/>' +
+                  '<path d="' + c.svgPath + '" fill="none" stroke="var(--accent-strong)" stroke-width="4.5" stroke-linecap="round"/>' +
+                '</svg>'
+              : '') +
+            '<div>' +
+              '<div class="choice-label">' + esc(c.label) + '</div>' +
+              (c.reading ? '<div class="choice-reading">' + esc(c.reading) + '</div>' : '') +
+            '</div>' +
+          '</button>';
+      });
+      html += '</div>';
+    } else if (q.type === 'length_pick') {
+      html +=
+        '<div class="listen-controls">' +
+          '<button class="audio-btn audio-btn-lg" id="q-speak-btn" aria-label="일본어 발음 듣기">' + ICONS.speaker + '</button>' +
+          '<button class="audio-btn-slow" id="q-speak-slow-btn" title="천천히 듣기">0.7×</button>' +
+        '</div>' +
+        '<div style="text-align:center;margin-bottom:14px">' +
+          '<button class="btn-secondary" id="toggle-listen-text-btn" style="padding:6px 12px;font-size:12px">' +
+            (runner.showListenText ? esc(q.fallbackText) : '뜻 힌트 보기') +
+          '</button>' +
+        '</div>' +
+        '<div class="length-pick-grid">';
+      q.choices.forEach(function (c, idx) {
+        let cls = 'length-pick-card choice-card';
+        if (runner.checked) {
+          if (idx === q.correctIndex) cls += ' correct';
+          else if (idx === runner.selectedIdx) cls += ' wrong';
+        } else if (idx === runner.selectedIdx) {
+          cls += ' selected';
+        }
+        html +=
+          '<button class="' + cls + '" data-choice="' + idx + '" ' + (runner.checked ? 'disabled' : '') + '>' +
+            '<span class="choice-num">' + (idx + 1) + '</span>' +
+            '<div style="text-align:left">' +
+              '<div class="choice-label" lang="ja" style="font-size:21px">' + esc(c.label) + '</div>' +
+              '<div class="choice-reading">' + esc(c.romaji ? (c.romaji + ' · ') : '') + esc(c.reading) + '</div>' +
+            '</div>' +
+          '</button>';
+      });
+      html += '</div>';
+    } else if (q.type === 'dictation') {
+      html +=
+        '<div class="listen-controls">' +
+          '<button class="audio-btn audio-btn-lg" id="q-speak-btn" aria-label="받아쓰기 문장 듣기">' + ICONS.speaker + '</button>' +
+          '<button class="audio-btn-slow" id="q-speak-slow-btn" title="천천히 듣기">0.7×</button>' +
+        '</div>' +
+        '<div style="text-align:center;margin-bottom:14px">' +
+          '<button class="btn-secondary" id="toggle-listen-text-btn" style="padding:6px 12px;font-size:12px">' +
+            (runner.showListenText ? esc(q.fallbackText) : '한국어 뜻 힌트 보기') +
+          '</button>' +
+        '</div>' +
+        '<input id="typing-answer-input" class="typing-input" lang="' + langAttr(cid) + '" type="text" autocomplete="off" placeholder="' + esc(q.placeholder) + '" value="' + esc(runner.typingValue) + '" ' + (runner.checked ? 'disabled' : '') + '>';
     }
 
     body.innerHTML = html;
@@ -2587,7 +2685,7 @@ window.LingoApp.UI = (function () {
     // Auto-speak on fresh listening/prompt/intro questions
     if (!runner.checked && !runner._spokenKey) {
       const speakTarget = q.speakText || q.speakOnPrompt;
-      if (speakTarget && (q.isIntro || q.type === 'listen_select' || q.type === 'vocab_choice' || q.type === 'type_reading')) {
+      if (speakTarget && (q.isIntro || q.type === 'listen_select' || q.type === 'vocab_choice' || q.type === 'type_reading' || q.type === 'tone_pick' || q.type === 'length_pick' || q.type === 'dictation')) {
         Audio.speak(speakTarget, runner.course.ttsLang, false);
         runner._spokenKey = runner.index + '-' + runner.inRetryPhase;
       }
@@ -2745,13 +2843,13 @@ window.LingoApp.UI = (function () {
 
   function canSubmitCurrentQuestion(q) {
     if (q.isIntro) return true;
-    if (q.type === 'vocab_choice' || q.type === 'listen_select' || q.type === 'fill_blank') {
+    if (q.type === 'vocab_choice' || q.type === 'listen_select' || q.type === 'fill_blank' || q.type === 'tone_pick' || q.type === 'length_pick') {
       return runner.selectedIdx !== null;
     }
     if (q.type === 'word_bank') {
       return runner.selectedTiles.length > 0;
     }
-    if (q.type === 'type_reading') {
+    if (q.type === 'type_reading' || q.type === 'dictation') {
       return runner.typingValue.trim().length > 0;
     }
     if (q.type === 'match_pairs') {
@@ -2782,8 +2880,14 @@ window.LingoApp.UI = (function () {
     let isCorrect = false;
     let note = q.explain;
 
-    if (q.type === 'vocab_choice' || q.type === 'listen_select' || q.type === 'fill_blank') {
+    if (q.type === 'vocab_choice' || q.type === 'listen_select' || q.type === 'fill_blank' || q.type === 'tone_pick' || q.type === 'length_pick') {
       isCorrect = runner.selectedIdx === q.correctIndex;
+    } else if (q.type === 'dictation') {
+      const compRes = Compose && q.composeItem
+        ? Compose.gradeComposition(runner.typingValue, q.composeItem, q.courseId)
+        : { passed: false, heading: '채점 오류' };
+      isCorrect = Boolean(compRes.passed);
+      note = (compRes.heading ? compRes.heading + ' — ' : '') + q.explain;
     } else if (q.type === 'word_bank') {
       const built = runner.selectedTiles.map(function (tid) {
         const t = q.bank.find(function (x) { return x.tileId === tid; });
@@ -3501,12 +3605,350 @@ window.LingoApp.UI = (function () {
     return Boolean(examRunner && !examRunner.finished);
   }
 
+  function renderSoundDrillTab() {
+    const s = Storage.getState();
+    const course = getCourse();
+    const view = document.getElementById('main-view');
+    const isZh = s.activeCourse === 'zh';
+    let html = renderTrainingHubBar();
+
+    if (isZh) {
+      const sandhiExamples = [
+        { text: '不是', reading: 'bú shì', ko: '아니다 (bù + 4성 -> bú)' },
+        { text: '不对', reading: 'bú duì', ko: '틀리다 (bù + 4성 -> bú)' },
+        { text: '一个', reading: 'yí gè', ko: '한 개 (yī + 4성 -> yí)' },
+        { text: '一百', reading: 'yì bǎi', ko: '백 (yī + 3성 -> yì)' },
+        { text: '一天', reading: 'yì tiān', ko: '하루 (yī + 1성 -> yì)' }
+      ];
+      html +=
+        '<div class="side-card" style="margin-bottom:18px">' +
+          '<div class="hero-eyebrow">HSK 1–3 중국어 성조 정복</div>' +
+          '<h2 style="margin:4px 0 6px">중국어 성조 판별 드릴</h2>' +
+          '<p class="side-subtext" style="margin:0">경성을 제외한 1·2·3·4성 음절만 엄선해 1음절 성조 높낮이와 2음절 조합·변조(变调)를 귀로 집중 훈련합니다.</p>' +
+        '</div>' +
+        '<div class="practice-grid">' +
+          '<div class="practice-card">' +
+            '<div class="practice-icon">' + ICONS.headphones + '</div>' +
+            '<h3>1음절 성조 판별 (10문제)</h3>' +
+            '<p>한 글자 음절을 듣고 1성(ˉ)·2성(ˊ)·3성(ˇ)·4성(ˋ)을 성조 곡선과 함께 바로 판별합니다.</p>' +
+            '<button class="btn-primary" data-tone-drill="single" type="button">1음절 시작</button>' +
+          '</div>' +
+          '<div class="practice-card">' +
+            '<div class="practice-icon">' + ICONS.bolt + '</div>' +
+            '<h3>2음절 성조 조합 (10문제)</h3>' +
+            '<p>실제 HSK 2음절 어휘의 앞·뒤 성조 조합을 고르며 不·一 변조 감각까지 함께 익힙니다.</p>' +
+            '<button class="btn-primary" data-tone-drill="pair" type="button">2음절 시작</button>' +
+          '</div>' +
+          '<div class="practice-card">' +
+            '<div class="practice-icon">' + ICONS.refresh + '</div>' +
+            '<h3>성조 종합 믹스 (10문제)</h3>' +
+            '<p>1음절과 2음절 성조 문제를 절반씩 섞어 실전 청취 반응 속도를 높입니다.</p>' +
+            '<button class="btn-secondary" data-tone-drill="mixed" type="button">종합 믹스 시작</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sandhi-box">' +
+          '<h3 style="margin:0 0 8px">핵심 성조 변화 (变调) 정리</h3>' +
+          '<p class="side-subtext" style="margin:0 0 12px">"不(bù)"는 4성 앞에서 2성(bú)으로, "一(yī)"은 4성 앞에서 2성(yí)·1·2·3성 앞에서 4성(yì)으로 발음됩니다. 눌러서 소리를 들어보세요.</p>' +
+          '<div class="tone-examples">' +
+            sandhiExamples.map(function (ex) {
+              return '<button type="button" class="tone-ex-btn" data-speak="' + esc(ex.text) + '">' +
+                ICONS.speaker + ' ' + tgt(ex.text, 'zh') + ' (' + esc(ex.reading) + ') · ' + esc(ex.ko) +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+
+      view.innerHTML = html;
+      wireTrainingHubTabs(view);
+      view.querySelectorAll('[data-tone-drill]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          startLesson(Engine.generateTonePickDrill(btn.dataset.toneDrill));
+        });
+      });
+      view.querySelectorAll('[data-speak]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          Audio.speak(btn.dataset.speak, course.ttsLang, false);
+        });
+      });
+      return;
+    }
+
+    // Japanese 장음·촉음 최소대립쌍
+    const allPairs = window.LingoApp.JA_MINIMAL_PAIRS || [];
+    const visiblePairs = soundDrillFilter === 'all'
+      ? allPairs
+      : allPairs.filter(function (p) { return p.category === soundDrillFilter; });
+
+    html +=
+      '<div class="side-card" style="margin-bottom:18px">' +
+        '<div class="hero-eyebrow">JLPT N5–N4 일본어 박자 정복</div>' +
+        '<h2 style="margin:4px 0 6px">일본어 장음(長音)·촉음(促音) 최소대립쌍</h2>' +
+        '<p class="side-subtext" style="margin:0">おばさん(아주머니) vs おばあさん(할머니), きて(와서) vs きって(우표)처럼 1박자 길이 차이로 뜻이 갈리는 ' + allPairs.length + '쌍을 집중 훈련합니다.</p>' +
+      '</div>' +
+      '<div class="practice-grid">' +
+        '<div class="practice-card">' +
+          '<div class="practice-icon">' + ICONS.headphones + '</div>' +
+          '<h3>장음·촉음 혼합 퀴즈 (10문제)</h3>' +
+          '<p>장음과 촉음 최소대립쌍을 듣고 정확한 가나 표기를 골라 귀를 단련합니다.</p>' +
+          '<button class="btn-primary" data-len-drill="all" type="button">혼합 퀴즈 시작</button>' +
+        '</div>' +
+        '<div class="practice-card">' +
+          '<div class="practice-icon">' + ICONS.clock + '</div>' +
+          '<h3>장음 집중 구별 (10문제)</h3>' +
+          '<p>お/おう·あ/ああ·이/いい·가타카나 ー 장음만 골라 집중 비교합니다.</p>' +
+          '<button class="btn-primary" data-len-drill="long" type="button">장음만 훈련</button>' +
+        '</div>' +
+        '<div class="practice-card">' +
+          '<div class="practice-icon">' + ICONS.bolt + '</div>' +
+          '<h3>촉음(っ) 집중 구별 (10문제)</h3>' +
+          '<p>작은 っ 앞의 한 박자 멈춤(받침 휴지)을 정확히 듣는 훈련입니다.</p>' +
+          '<button class="btn-secondary" data-len-drill="geminate" type="button">촉음만 훈련</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="minimal-pairs-section">' +
+        '<div class="section-filter-bar" style="margin:18px 0 12px">' +
+          '<button type="button" class="filter-pill ' + (soundDrillFilter === 'all' ? 'active' : '') + '" data-mpcat="all">전체 (' + allPairs.length + '쌍)</button>' +
+          '<button type="button" class="filter-pill ' + (soundDrillFilter === 'long' ? 'active' : '') + '" data-mpcat="long">장음 (12쌍)</button>' +
+          '<button type="button" class="filter-pill ' + (soundDrillFilter === 'geminate' ? 'active' : '') + '" data-mpcat="geminate">촉음 っ (12쌍)</button>' +
+        '</div>' +
+        '<div class="minimal-pair-list">' +
+          visiblePairs.map(function (p) {
+            return '<div class="minimal-pair-row">' +
+              '<div class="minimal-pair-sides">' +
+                '<button type="button" class="minimal-side-btn" data-speak="' + esc(p.a.reading) + '">' +
+                  '<span class="minimal-kana" lang="ja">' + esc(p.a.reading) + '</span>' +
+                  '<small>' + (p.a.text !== p.a.reading ? esc(p.a.text) + ' · ' : '') + esc(p.a.ko) + '</small>' +
+                '</button>' +
+                '<span class="minimal-vs" aria-hidden="true">vs</span>' +
+                '<button type="button" class="minimal-side-btn" data-speak="' + esc(p.b.reading) + '">' +
+                  '<span class="minimal-kana" lang="ja">' + esc(p.b.reading) + '</span>' +
+                  '<small>' + (p.b.text !== p.b.reading ? esc(p.b.text) + ' · ' : '') + esc(p.b.ko) + '</small>' +
+                '</button>' +
+              '</div>' +
+              '<div class="minimal-pair-tip">' + esc(p.tip) + '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+
+    view.innerHTML = html;
+    wireTrainingHubTabs(view);
+    view.querySelectorAll('[data-len-drill]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        startLesson(Engine.generateLengthPickDrill(btn.dataset.lenDrill));
+      });
+    });
+    view.querySelectorAll('[data-mpcat]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        soundDrillFilter = btn.dataset.mpcat;
+        renderSoundDrillTab();
+      });
+    });
+    view.querySelectorAll('[data-speak]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Audio.speak(btn.dataset.speak, course.ttsLang, false);
+      });
+    });
+  }
+
+  function renderDictationTab() {
+    const s = Storage.getState();
+    const course = getCourse();
+    const view = document.getElementById('main-view');
+    const allItems = Compose ? Compose.getItems(s.activeCourse) : [];
+    const scoped = dictationLevel === 'all'
+      ? allItems
+      : allItems.filter(function (it) { return it.sectionId === dictationLevel; });
+
+    let html =
+      renderTrainingHubBar() +
+      '<div class="side-card" style="margin-bottom:18px">' +
+        '<div class="hero-eyebrow">' + esc(course.name) + ' · 청해·철자 통합 훈련</div>' +
+        '<h2 style="margin:4px 0 6px">' + esc(course.name) + ' 문장 받아쓰기 (Dictation)</h2>' +
+        '<p class="side-subtext" style="margin:0 0 14px">원어민 음성을 일반 속도 또는 0.7× 느린 속도로 듣고 문장 전체를 직접 받아 적습니다. 한자·병음(성조 생략 가능)·히라가나·로마자 입력 모두 자동 채점됩니다.</p>' +
+        '<div class="section-filter-bar" style="margin-bottom:16px">' +
+          '<button type="button" class="filter-pill ' + (dictationLevel === 'all' ? 'active' : '') + '" data-dsec="all">전체 급수 (' + allItems.length + '문장)</button>' +
+          course.sections.map(function (sec) {
+            const cnt = allItems.filter(function (it) { return it.sectionId === sec.id; }).length;
+            return '<button type="button" class="filter-pill ' + (dictationLevel === sec.id ? 'active' : '') + '" data-dsec="' + esc(sec.id) + '">' + esc(sec.level) + ' (' + cnt + ')</button>';
+          }).join('') +
+        '</div>' +
+        '<button type="button" class="btn-primary" id="start-dictation-btn" ' + (!scoped.length ? 'disabled' : '') + '>' +
+          ICONS.speaker + ' <span>문장 받아쓰기 8문항 시작</span>' +
+        '</button>' +
+      '</div>';
+
+    view.innerHTML = html;
+    wireTrainingHubTabs(view);
+    view.querySelectorAll('[data-dsec]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        dictationLevel = btn.dataset.dsec;
+        renderDictationTab();
+      });
+    });
+    const startBtn = document.getElementById('start-dictation-btn');
+    if (startBtn) {
+      startBtn.addEventListener('click', function () {
+        startLesson(Engine.generateDictationDrill(s.activeCourse, dictationLevel));
+      });
+    }
+  }
+
+  function renderHanjaBridgeTab() {
+    const s = Storage.getState();
+    const course = getCourse();
+    const view = document.getElementById('main-view');
+    const bridge = window.LingoApp.HANJA_BRIDGE || { sameMeaning: [], falseFriends: [] };
+    const isJa = s.activeCourse === 'ja';
+    const categories = ['all', '일상', '학교·직장', '사회·문화', '이동·자연', '추상·동작'];
+
+    let html =
+      renderTrainingHubBar() +
+      '<div class="side-card" style="margin-bottom:16px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">' +
+          '<div>' +
+            '<div class="hero-eyebrow">한국인 맞춤 어휘 가속</div>' +
+            '<h2 style="margin:4px 0 6px">한중일 한자 다리 (Hanja Bridge)</h2>' +
+            '<p class="side-subtext" style="margin:0">한국어 한자어 ' + bridge.sameMeaning.length + '개의 중국어·일본어 대응 표현과, 뜻이 다른 동형이의어 ' + bridge.falseFriends.length + '개를 한눈에 비교합니다.</p>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" class="btn-primary" id="hb-quiz-same-btn">같은 뜻 퀴즈 (10문제)</button>' +
+            '<button type="button" class="btn-secondary" id="hb-quiz-ff-btn">함정 한자어 퀴즈</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="subtabs">' +
+        '<button type="button" class="subtab-btn ' + (hanjaMode === 'same' ? 'active' : '') + '" data-hbmode="same">같은 뜻 한자어 (' + bridge.sameMeaning.length + ')</button>' +
+        '<button type="button" class="subtab-btn ' + (hanjaMode === 'false_friend' ? 'active' : '') + '" data-hbmode="false_friend">주의! 뜻이 다른 한자어 (' + bridge.falseFriends.length + ')</button>' +
+      '</div>';
+
+    if (hanjaMode === 'same') {
+      const q = hanjaSearch.trim().toLowerCase();
+      const filtered = bridge.sameMeaning.filter(function (it) {
+        if (hanjaCategory !== 'all' && it.category !== hanjaCategory) return false;
+        if (!q) return true;
+        return it.ko.toLowerCase().indexOf(q) !== -1 ||
+          it.hanja.indexOf(q) !== -1 ||
+          it.zh.indexOf(q) !== -1 ||
+          it.zhReading.toLowerCase().indexOf(q) !== -1 ||
+          it.ja.indexOf(q) !== -1 ||
+          it.jaReading.indexOf(q) !== -1;
+      });
+      html +=
+        '<div class="dict-toolbar" style="margin-bottom:12px">' +
+          '<input id="hanja-search-input" class="search-input" type="search" placeholder="한국어, 한자, 중국어·일본어 검색..." value="' + esc(hanjaSearch) + '">' +
+        '</div>' +
+        '<div class="section-filter-bar" style="margin-bottom:14px">' +
+          categories.map(function (cat) {
+            return '<button type="button" class="filter-pill ' + (hanjaCategory === cat ? 'active' : '') + '" data-hbcat="' + esc(cat) + '">' + (cat === 'all' ? '전체 (' + bridge.sameMeaning.length + ')' : esc(cat)) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="hanja-bridge-grid">' +
+          filtered.map(function (it) {
+            return '<div class="hanja-card">' +
+              '<div class="hanja-card-ko">' +
+                '<strong>' + esc(it.ko) + '</strong>' +
+                '<span class="hanja-orig">' + esc(it.hanja) + '</span>' +
+              '</div>' +
+              '<div class="hanja-card-langs">' +
+                '<button type="button" class="hanja-lang-btn ' + (!isJa ? 'focus-lang' : '') + '" data-hbspeak="' + esc(it.zh) + '" data-hblang="zh-CN">' +
+                  '<small>中</small>' +
+                  '<div><strong lang="zh-CN">' + esc(it.zh) + '</strong><span>' + esc(formatReading(it.zhReading, 'zh')) + '</span></div>' +
+                '</button>' +
+                '<button type="button" class="hanja-lang-btn ' + (isJa ? 'focus-lang' : '') + '" data-hbspeak="' + esc(it.ja) + '" data-hblang="ja">' +
+                  '<small>日</small>' +
+                  '<div><strong lang="ja">' + esc(it.ja) + '</strong><span>' + esc(it.jaReading) + '</span></div>' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+    } else {
+      html +=
+        '<div class="false-friends-grid">' +
+          bridge.falseFriends.map(function (it) {
+            return '<div class="false-friend-card">' +
+              '<div class="ff-head">' +
+                '<strong class="ff-hanja">' + esc(it.hanja) + '</strong>' +
+                '<span class="ff-ko-badge">한: ' + esc(it.koMeaning) + '</span>' +
+              '</div>' +
+              '<div class="ff-cols">' +
+                '<div class="ff-col">' +
+                  '<span class="ff-lang-tag">중국어</span>' +
+                  (it.zh
+                    ? '<button type="button" class="ff-speak-btn" data-hbspeak="' + esc(it.zh) + '" data-hblang="zh-CN">' + ICONS.speaker + ' <strong lang="zh-CN">' + esc(it.zh) + '</strong> (' + esc(formatReading(it.zhReading, 'zh')) + ')</button>'
+                    : '<span class="side-subtext">-</span>') +
+                  '<div class="ff-meaning">' + esc(it.zhMeaning) + '</div>' +
+                '</div>' +
+                '<div class="ff-col">' +
+                  '<span class="ff-lang-tag">일본어</span>' +
+                  (it.ja
+                    ? '<button type="button" class="ff-speak-btn" data-hbspeak="' + esc(it.ja) + '" data-hblang="ja">' + ICONS.speaker + ' <strong lang="ja">' + esc(it.ja) + '</strong> (' + esc(it.jaReading) + ')</button>'
+                    : '<span class="side-subtext">-</span>') +
+                  '<div class="ff-meaning">' + esc(it.jaMeaning) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<p class="ff-trap-note">' + esc(it.trapNote) + '</p>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+    }
+
+    view.innerHTML = html;
+    wireTrainingHubTabs(view);
+
+    const sameBtn = document.getElementById('hb-quiz-same-btn');
+    if (sameBtn) {
+      sameBtn.addEventListener('click', function () {
+        startLesson(Engine.generateHanjaBridgeQuiz(s.activeCourse, 'cognate'));
+      });
+    }
+    const ffBtn = document.getElementById('hb-quiz-ff-btn');
+    if (ffBtn) {
+      ffBtn.addEventListener('click', function () {
+        startLesson(Engine.generateHanjaBridgeQuiz(s.activeCourse, 'false_friend'));
+      });
+    }
+    view.querySelectorAll('[data-hbmode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        hanjaMode = btn.dataset.hbmode;
+        renderHanjaBridgeTab();
+      });
+    });
+    view.querySelectorAll('[data-hbcat]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        hanjaCategory = btn.dataset.hbcat;
+        renderHanjaBridgeTab();
+      });
+    });
+    const searchEl = document.getElementById('hanja-search-input');
+    if (searchEl) {
+      searchEl.addEventListener('input', function () {
+        hanjaSearch = searchEl.value;
+        renderHanjaBridgeTab();
+        const el = document.getElementById('hanja-search-input');
+        if (el) {
+          el.focus();
+          el.setSelectionRange(el.value.length, el.value.length);
+        }
+      });
+    }
+    view.querySelectorAll('[data-hbspeak]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Audio.speak(btn.dataset.hbspeak, btn.dataset.hblang || course.ttsLang, false);
+      });
+    });
+  }
+
   function renderMainView() {
     if (Writing) Writing.destroy();
     const tab = normalizeTab(Storage.getState().activeTab);
     if (tab === 'learn') renderLearnTab();
     else if (tab === 'training') {
-      if (trainingSubTab === 'compose') renderComposeTab();
+      if (trainingSubTab === 'sound') renderSoundDrillTab();
+      else if (trainingSubTab === 'dictation') renderDictationTab();
+      else if (trainingSubTab === 'hanja') renderHanjaBridgeTab();
+      else if (trainingSubTab === 'compose') renderComposeTab();
       else if (trainingSubTab === 'exam') renderExamTab();
       else renderCharactersTab();
     }
