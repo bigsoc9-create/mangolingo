@@ -302,13 +302,24 @@ window.LingoApp.Cloud = (function () {
     };
   }
 
-  function pushStateNow() {
+  function buildPayload(user, stateObj) {
+    return {
+      uid: user.uid,
+      email: user.email || '',
+      displayName: user.displayName || '',
+      updatedAt: stateObj.updatedAt,
+      state: clone(stateObj)
+    };
+  }
+
+  function pushStateNow(opts) {
     if (!db || !currentUser) return Promise.resolve(false);
     if (pushTimer) {
       clearTimeout(pushTimer);
       pushTimer = null;
     }
     hasDirtyPending = false;
+    const forceOverwrite = Boolean(opts && opts.forceOverwrite);
 
     const s = Storage.getState();
     const stamp = Math.max(s.updatedAt || 0, Date.now());
@@ -320,17 +331,57 @@ window.LingoApp.Cloud = (function () {
     setStatus('syncing');
     notify({ type: 'syncing' });
 
-    const payload = {
-      uid: currentUser.uid,
-      email: currentUser.email || '',
-      displayName: currentUser.displayName || '',
-      updatedAt: s.updatedAt,
-      state: clone(s)
-    };
+    const docRef = db.collection('users').doc(currentUser.uid);
 
-    return db.collection('users').doc(currentUser.uid).set(payload)
-      .then(function () {
-        lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, s.updatedAt || 0);
+    if (forceOverwrite || typeof db.runTransaction !== 'function') {
+      const payload = buildPayload(currentUser, s);
+      return docRef.set(payload)
+        .then(function () {
+          lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, s.updatedAt || 0);
+          lastSyncAt = Date.now();
+          setStatus('synced');
+          notify({ type: 'synced' });
+          return true;
+        })
+        .catch(function (err) {
+          const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+          setStatus(offline ? 'offline' : 'error', err);
+          notify({ type: 'error', error: err });
+          return false;
+        });
+    }
+
+    let writtenState = clone(s);
+    let mergedFromRemote = false;
+
+    return db.runTransaction(function (tx) {
+      return tx.get(docRef).then(function (snap) {
+        const localSnap = clone(Storage.getState());
+        if (!localSnap.updatedAt) localSnap.updatedAt = stamp;
+        let toWrite = localSnap;
+        if (snap && snap.exists && snap.data() && snap.data().state) {
+          const remoteData = snap.data();
+          const remoteState = remoteData.state;
+          const merged = mergeStates(localSnap, remoteState);
+          merged.updatedAt = Math.max(merged.updatedAt || 0, localSnap.updatedAt || 0, remoteData.updatedAt || 0, Date.now());
+          mergedFromRemote = JSON.stringify(merged) !== JSON.stringify(localSnap);
+          toWrite = merged;
+        }
+        writtenState = clone(toWrite);
+        const payload = buildPayload(currentUser, toWrite);
+        tx.set(docRef, payload);
+        return payload;
+      });
+    })
+      .then(function (payload) {
+        lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, (payload && payload.updatedAt) || 0);
+        const currentLocal = Storage.getState();
+        const postMerged = mergeStates(currentLocal, writtenState);
+        postMerged.updatedAt = Math.max(postMerged.updatedAt || 0, writtenState.updatedAt || 0);
+        if (JSON.stringify(postMerged) !== JSON.stringify(currentLocal)) {
+          Storage.replaceState(postMerged, { silent: true });
+          if (mergedFromRemote) notify({ type: 'remote_sync' });
+        }
         lastSyncAt = Date.now();
         setStatus('synced');
         notify({ type: 'synced' });
@@ -347,7 +398,7 @@ window.LingoApp.Cloud = (function () {
   function schedulePush(_state, opts) {
     if (!db || !currentUser) return;
     if (opts && opts.forceOverwrite) {
-      pushStateNow();
+      pushStateNow({ forceOverwrite: true });
       return;
     }
     hasDirtyPending = true;
@@ -375,19 +426,27 @@ window.LingoApp.Cloud = (function () {
 
       const remoteUpdatedAt = data.updatedAt || (data.state && data.state.updatedAt) || 0;
       const localState = Storage.getState();
-      const localUpdatedAt = localState.updatedAt || 0;
+      const merged = mergeStates(localState, data.state);
+      const localStr = JSON.stringify(localState);
+      const remoteStr = JSON.stringify(data.state);
+      const mergedStr = JSON.stringify(merged);
 
-      if (remoteUpdatedAt <= lastAppliedRemoteAt || remoteUpdatedAt <= localUpdatedAt) {
+      if (mergedStr === localStr && mergedStr === remoteStr) {
+        lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, remoteUpdatedAt);
         return;
       }
 
-      lastAppliedRemoteAt = remoteUpdatedAt;
-      const merged = mergeStates(localState, data.state);
-      merged.updatedAt = Math.max(merged.updatedAt || 0, remoteUpdatedAt);
-      Storage.replaceState(merged, { silent: true });
-      lastSyncAt = Date.now();
-      setStatus('synced');
-      notify({ type: 'remote_sync' });
+      lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, remoteUpdatedAt);
+      if (mergedStr !== localStr) {
+        merged.updatedAt = Math.max(merged.updatedAt || 0, remoteUpdatedAt);
+        Storage.replaceState(merged, { silent: true });
+        lastSyncAt = Date.now();
+        setStatus('synced');
+        notify({ type: 'remote_sync' });
+      }
+      if (mergedStr !== remoteStr) {
+        schedulePush(merged);
+      }
     }, function (err) {
       const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
       setStatus(offline ? 'offline' : 'error', err);
