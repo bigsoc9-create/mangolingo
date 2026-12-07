@@ -14,7 +14,7 @@ window.LingoApp.Compose = (function () {
         reading: 'Wǒ xǐhuan hē chá.',
         romaji: 'wo xihuan he cha',
         tokens: ['我', '喜欢', '喝', '茶'],
-        alts: ['我很喜欢喝茶。']
+        alts: [{ target: '我很喜欢喝茶。', reading: 'Wǒ hěn xǐhuan hē chá.', romaji: 'wo hen xihuan he cha' }]
       },
       {
         id: 'zh-comp-s1-2',
@@ -26,7 +26,7 @@ window.LingoApp.Compose = (function () {
         reading: 'Míngtiān wǒmen qù kàn diànyǐng.',
         romaji: 'mingtian women qu kan dianying',
         tokens: ['明天', '我们', '去', '看', '电影'],
-        alts: ['我们明天去看电影。']
+        alts: [{ target: '我们明天去看电影。', reading: 'Wǒmen míngtiān qù kàn diànyǐng.', romaji: 'women mingtian qu kan dianying' }]
       },
       {
         id: 'zh-comp-s1-3',
@@ -38,7 +38,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Jiā lǐ yǒu yì zhī māo hé yì zhī gǒu.',
         romaji: 'jia li you yi zhi mao he yi zhi gou',
         tokens: ['家', '里', '有', '猫', '和', '狗'],
-        alts: ['我家有一只猫和一只狗。', '家里有猫和狗。']
+        alts: [
+          { target: '我家有一只猫和一只狗。', reading: 'Wǒ jiā yǒu yì zhī māo hé yì zhī gǒu.', romaji: 'wo jia you yi zhi mao he yi zhi gou' },
+          { target: '家里有猫和狗。', reading: 'Jiā lǐ yǒu māo hé gǒu.', romaji: 'jia li you mao he gou' }
+        ]
       },
       {
         id: 'zh-comp-s1-4',
@@ -50,7 +53,7 @@ window.LingoApp.Compose = (function () {
         reading: 'Wǒ kěyǐ yòng diànnǎo mǎi píngguǒ.',
         romaji: 'wo keyi yong diannao mai pingguo',
         tokens: ['我', '可以', '用', '电脑', '买', '苹果'],
-        alts: ['我能用电脑买苹果。']
+        alts: [{ target: '我能用电脑买苹果。', reading: 'Wǒ néng yòng diànnǎo mǎi píngguǒ.', romaji: 'wo neng yong diannao mai pingguo' }]
       },
       {
         id: 'zh-comp-s1-5',
@@ -62,7 +65,7 @@ window.LingoApp.Compose = (function () {
         reading: 'Bàba míngtiān zuò fēijī qù Běijīng.',
         romaji: 'baba mingtian zuo feiji qu beijing',
         tokens: ['爸爸', '明天', '坐', '飞机', '去', '北京'],
-        alts: ['明天爸爸坐飞机去北京。']
+        alts: [{ target: '明天爸爸坐飞机去北京。', reading: 'Míngtiān bàba zuò fēijī qù Běijīng.', romaji: 'mingtian baba zuo feiji qu beijing' }]
       },
       {
         id: 'zh-comp-s1-6',
@@ -74,7 +77,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Jīntiān jiàndào péngyou, wǒ hěn gāoxìng.',
         romaji: 'jintian jiandao pengyou wo hen gaoxing',
         tokens: ['今天', '见到', '朋友', '我', '很', '高兴'],
-        alts: ['今天见到朋友很高兴。', '今天见到了朋友，我很高兴。']
+        alts: [
+          { target: '今天见到朋友很高兴。', reading: 'Jīntiān jiàndào péngyou hěn gāoxìng.', romaji: 'jintian jiandao pengyou hen gaoxing' },
+          { target: '今天见到了朋友，我很高兴。', reading: 'Jīntiān jiàndào le péngyou, wǒ hěn gāoxìng.', romaji: 'jintian jiandao le pengyou wo hen gaoxing' }
+        ]
       },
 
       // HSK 2 (6)
@@ -88,7 +94,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Péngyou bāngzhù wǒ xuéxí Hànyǔ.',
         romaji: 'pengyou bangzhu wo xuexi hanyu',
         tokens: ['朋友', '帮助', '我', '学习', '汉语'],
-        alts: ['我的朋友帮助我学习汉语。', '朋友帮我学习汉语。']
+        alts: [
+          { target: '我的朋友帮助我学习汉语。', reading: 'Wǒ de péngyou bāngzhù wǒ xuéxí Hànyǔ.', romaji: 'wo de pengyou bangzhu wo xuexi hanyu' },
+          { target: '朋友帮我学习汉语。', reading: 'Péngyou bāng wǒ xuéxí Hànyǔ.', romaji: 'pengyou bang wo xuexi hanyu' }
+        ]
       },
       {
         id: 'zh-comp-s2-2',
@@ -100,7 +109,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Wǒmen zhèngzài zhǔnbèi míngtiān de kǎoshì.',
         romaji: 'women zhengzai zhunbei mingtian de kaoshi',
         tokens: ['我们', '正在', '准备', '明天', '的', '考试'],
-        alts: ['我们在准备明天的考试。', '我们准备明天的考试。']
+        alts: [
+          { target: '我们在准备明天的考试。', reading: 'Wǒmen zài zhǔnbèi míngtiān de kǎoshì.', romaji: 'women zai zhunbei mingtian de kaoshi' },
+          { target: '我们准备明天的考试。', reading: 'Wǒmen zhǔnbèi míngtiān de kǎoshì.', romaji: 'women zhunbei mingtian de kaoshi' }
+        ]
       },
       {
         id: 'zh-comp-s2-3',
@@ -112,7 +124,7 @@ window.LingoApp.Compose = (function () {
         reading: 'Měitiān yùndòng duì shēntǐ hěn hǎo.',
         romaji: 'meitian yundong dui shenti hen hao',
         tokens: ['每天', '运动', '对', '身体', '很', '好'],
-        alts: ['每天运动对身体非常好。']
+        alts: [{ target: '每天运动对身体非常好。', reading: 'Měitiān yùndòng duì shēntǐ fēicháng hǎo.', romaji: 'meitian yundong dui shenti feichang hao' }]
       },
       {
         id: 'zh-comp-s2-4',
@@ -124,7 +136,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Suīrán zhège wèntí yǒudiǎnr nán, dànshì hěn yǒu yìsi.',
         romaji: 'suiran zhege wenti youdianr nan danshi hen you yisi',
         tokens: ['虽然', '这个', '问题', '有点儿', '难', '但是', '有意思'],
-        alts: ['这个问题有点儿难，但是很有意思。', '虽然这个问题有点难，但是很有意思。']
+        alts: [
+          { target: '这个问题有点儿难，但是很有意思。', reading: 'Zhège wèntí yǒudiǎnr nán, dànshì hěn yǒu yìsi.', romaji: 'zhege wenti youdianr nan danshi hen you yisi' },
+          { target: '虽然这个问题有点难，但是很有意思。', reading: 'Suīrán zhège wèntí yǒudiǎn nán, dànshì hěn yǒu yìsi.', romaji: 'suiran zhege wenti youdian nan danshi hen you yisi' }
+        ]
       },
       {
         id: 'zh-comp-s2-5',
@@ -136,7 +151,7 @@ window.LingoApp.Compose = (function () {
         reading: 'Yīnwèi jīntiān hěn lěng, suǒyǐ wǒ bù xiǎng zài wàimiàn pǎobù.',
         romaji: 'yinwei jintian hen leng suoyi wo bu xiang zai waimian paobu',
         tokens: ['因为', '今天', '很冷', '所以', '不想', '外面', '跑步'],
-        alts: ['今天很冷，所以我不想在外面跑步。']
+        alts: [{ target: '今天很冷，所以我不想在外面跑步。', reading: 'Jīntiān hěn lěng, suǒyǐ wǒ bù xiǎng zài wàimiàn pǎobù.', romaji: 'jintian hen leng suoyi wo bu xiang zai waimian paobu' }]
       },
       {
         id: 'zh-comp-s2-6',
@@ -148,7 +163,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Gēge yǐjīng dìnghǎo bīnguǎn de fángjiān le.',
         romaji: 'gege yijing dinghao binguan de fangjian le',
         tokens: ['哥哥', '已经', '订好', '宾馆', '房间', '了'],
-        alts: ['哥哥已经订好酒店房间了。', '哥哥已经订好房间了。']
+        alts: [
+          { target: '哥哥已经订好酒店房间了。', reading: 'Gēge yǐjīng dìnghǎo jiǔdiàn fángjiān le.', romaji: 'gege yijing dinghao jiudian fangjian le' },
+          { target: '哥哥已经订好房间了。', reading: 'Gēge yǐjīng dìnghǎo fángjiān le.', romaji: 'gege yijing dinghao fangjian le' }
+        ]
       },
 
       // HSK 3 (6)
@@ -162,7 +180,7 @@ window.LingoApp.Compose = (function () {
         reading: 'Wǒ juédìng míngnián xiàtiān qù Zhōngguó gōngzuò.',
         romaji: 'wo jueding mingnian xiatian qu zhongguo gongzuo',
         tokens: ['我', '决定', '明年', '夏天', '去', '中国', '工作'],
-        alts: ['我决定明年夏天在中国工作。']
+        alts: [{ target: '我决定明年夏天在中国工作。', reading: 'Wǒ juédìng míngnián xiàtiān zài Zhōngguó gōngzuò.', romaji: 'wo jueding mingnian xiatian zai zhongguo gongzuo' }]
       },
       {
         id: 'zh-comp-s3-2',
@@ -174,7 +192,7 @@ window.LingoApp.Compose = (function () {
         reading: 'Zhège chéngshì de huánjìng yuèláiyuè gānjìng le.',
         romaji: 'zhege chengshi de huanjing yuelaiyue ganjing le',
         tokens: ['这个', '城市', '的', '环境', '越来越', '干净', '了'],
-        alts: ['这个城市环境越来越干净了。']
+        alts: [{ target: '这个城市环境越来越干净了。', reading: 'Zhège chéngshì huánjìng yuèláiyuè gānjìng le.', romaji: 'zhege chengshi huanjing yuelaiyue ganjing le' }]
       },
       {
         id: 'zh-comp-s3-3',
@@ -186,7 +204,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Wǒ xíguàn zǎoshang hē yì bēi kāfēi le.',
         romaji: 'wo xiguan zaoshang he yi bei kafei le',
         tokens: ['我', '习惯', '早上', '喝', '一杯', '咖啡', '了'],
-        alts: ['我已经习惯早上喝一杯咖啡了。', '我养成了早上喝咖啡的习惯。']
+        alts: [
+          { target: '我已经习惯早上喝一杯咖啡了。', reading: 'Wǒ yǐjīng xíguàn zǎoshang hē yì bēi kāfēi le.', romaji: 'wo yijing xiguan zaoshang he yi bei kafei le' },
+          { target: '我养成了早上喝咖啡的习惯。', reading: 'Wǒ yǎngchéng le zǎoshang hē kāfēi de xíguàn.', romaji: 'wo yangcheng le zaoshang he kafei de xiguan' }
+        ]
       },
       {
         id: 'zh-comp-s3-4',
@@ -198,7 +219,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Wǒmen yídìng yào xiǎng bànfǎ jiějué zhège wèntí.',
         romaji: 'women yiding yao xiang banfa jiejue zhege wenti',
         tokens: ['我们', '一定', '办法', '解决', '这个', '问题'],
-        alts: ['我们一定要找到解决这个问题的办法。', '我们得想办法解决这个问题。']
+        alts: [
+          { target: '我们一定要找到解决这个问题的办法。', reading: 'Wǒmen yídìng yào zhǎodào jiějué zhège wèntí de bànfǎ.', romaji: 'women yiding yao zhaodao jiejue zhege wenti de banfa' },
+          { target: '我们得想办法解决这个问题。', reading: 'Wǒmen děi xiǎng bànfǎ jiějué zhège wèntí.', romaji: 'women dei xiang banfa jiejue zhege wenti' }
+        ]
       },
       {
         id: 'zh-comp-s3-5',
@@ -210,7 +234,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Wǒ xiāngxìn zhǐyào měitiān nǔlì, jiù yídìng néng chénggōng.',
         romaji: 'wo xiangxin zhiyao meitian nuli jiu yiding neng chenggong',
         tokens: ['我', '相信', '只要', '每天', '努力', '一定', '成功'],
-        alts: ['我相信每天努力就一定能成功。', '我相信只要努力就一定会成功。']
+        alts: [
+          { target: '我相信每天努力就一定能成功。', reading: 'Wǒ xiāngxìn měitiān nǔlì jiù yídìng néng chénggōng.', romaji: 'wo xiangxin meitian nuli jiu yiding neng chenggong' },
+          { target: '我相信只要努力就一定会成功。', reading: 'Wǒ xiāngxìn zhǐyào nǔlì jiù yídìng huì chénggōng.', romaji: 'wo xiangxin zhiyao nuli jiu yiding hui chenggong' }
+        ]
       },
       {
         id: 'zh-comp-s3-6',
@@ -222,7 +249,10 @@ window.LingoApp.Compose = (function () {
         reading: 'Fēicháng gǎnxiè yìzhí guānxīn wǒ de fùmǔ.',
         romaji: 'feichang ganxie yizhi guanxin wo de fumu',
         tokens: ['非常', '感谢', '一直', '关心', '我的', '父母'],
-        alts: ['我非常感谢一直关心我的爸爸妈妈。', '谢谢一直关心我的父母。']
+        alts: [
+          { target: '我非常感谢一直关心我的爸爸妈妈。', reading: 'Wǒ fēicháng gǎnxiè yìzhí guānxīn wǒ de bàba māma.', romaji: 'wo feichang ganxie yizhi guanxin wo de baba mama' },
+          { target: '谢谢一直关心我的父母。', reading: 'Xièxie yìzhí guānxīn wǒ de fùmǔ.', romaji: 'xiexie yizhi guanxin wo de fumu' }
+        ]
       }
     ],
     ja: [
@@ -237,7 +267,10 @@ window.LingoApp.Compose = (function () {
         reading: 'わたしは にほんごの べんきょうが すきです。',
         romaji: 'watashi wa nihongo no benkyou ga suki desu',
         tokens: ['わたし', 'は', '日本語', 'の', '勉強', 'が', '好きです'],
-        alts: ['私は日本語の勉強が好きです。', '日本語の勉強が好きです。']
+        alts: [
+          { target: '私は日本語の勉強が好きです。', reading: 'わたしは にほんごの べんきょうが すきです。', romaji: 'watashi wa nihongo no benkyou ga suki desu' },
+          { target: '日本語の勉強が好きです。', reading: 'にほんごの べんきょうが すきです。', romaji: 'nihongo no benkyou ga suki desu' }
+        ]
       },
       {
         id: 'ja-comp-s1-2',
@@ -249,7 +282,10 @@ window.LingoApp.Compose = (function () {
         reading: 'あした、ともだちと としょかんで ほんを よみます。',
         romaji: 'ashita tomodachi to toshokan de hon wo yomimasu',
         tokens: ['明日', '友達', 'と', '図書館', 'で', '本', 'を', '読みます'],
-        alts: ['あした友達と図書館で本を読みます。', '明日ともだちととしょかんで本を読みます。']
+        alts: [
+          { target: 'あした友達と図書館で本を読みます。', reading: 'あした ともだちと としょかんで ほんを よみます。', romaji: 'ashita tomodachi to toshokan de hon wo yomimasu' },
+          { target: '明日ともだちととしょかんで本を読みます。', reading: 'あした ともだちと としょかんで ほんを よみます。', romaji: 'ashita tomodachi to toshokan de hon wo yomimasu' }
+        ]
       },
       {
         id: 'ja-comp-s1-3',
@@ -261,7 +297,9 @@ window.LingoApp.Compose = (function () {
         reading: 'じゅぎょうは ごぜん くじから じゅうにじまでです。',
         romaji: 'jugyou wa gozen kuji kara juuniji made desu',
         tokens: ['授業', 'は', '午前九時', 'から', '十二時', 'まで', 'です'],
-        alts: ['授業は午前9時から12時までです。']
+        alts: [
+          { target: '授業は午前9時から12時までです。', reading: 'じゅぎょうは ごぜん くじから じゅうにじまでです。', romaji: 'jugyou wa gozen kuji kara juuniji made desu' }
+        ]
       },
       {
         id: 'ja-comp-s1-4',
@@ -273,7 +311,9 @@ window.LingoApp.Compose = (function () {
         reading: 'しゅうまつに デパートへ くつを かいに いきます。',
         romaji: 'shuumatsu ni depaato e kutsu wo kai ni ikimasu',
         tokens: ['週末', 'に', 'デパート', 'へ', '靴', 'を', '買いに', '行きます'],
-        alts: ['週末デパートに靴を買いに行きます。']
+        alts: [
+          { target: '週末デパートに靴を買いに行きます。', reading: 'しゅうまつ デパートに くつを かいに いきます。', romaji: 'shuumatsu depaato ni kutsu wo kai ni ikimasu' }
+        ]
       },
 
       // N5 심화 (4)
@@ -287,7 +327,11 @@ window.LingoApp.Compose = (function () {
         reading: 'わたしは とうきょうへ いったことが あります。',
         romaji: 'watashi wa toukyou e itta koto ga arimasu',
         tokens: ['わたし', 'は', '東京', 'へ', '行った', 'こと', 'が', 'あります'],
-        alts: ['私は東京に行ったことがあります。', '東京へ行ったことがあります。']
+        alts: [
+          { target: '私は東京に行ったことがあります。', reading: 'わたしは とうきょうに いったことが あります。', romaji: 'watashi wa toukyou ni itta koto ga arimasu' },
+          { target: '東京へ行ったことがあります。', reading: 'とうきょうへ いったことが あります。', romaji: 'toukyou e itta koto ga arimasu' },
+          { target: '東京に行ったことがあります。', reading: 'とうきょうに いったことが あります。', romaji: 'toukyou ni itta koto ga arimasu' }
+        ]
       },
       {
         id: 'ja-comp-s2-2',
@@ -299,7 +343,9 @@ window.LingoApp.Compose = (function () {
         reading: 'ばんごはんを たべてから かんこくの えいがを みます。',
         romaji: 'bangohan wo tabete kara kankoku no eiga wo mimasu',
         tokens: ['晩ごはん', 'を', '食べてから', '韓国', 'の', '映画', 'を', '見ます'],
-        alts: ['夕飯を食べてから韓国の映画を見ます。']
+        alts: [
+          { target: '夕飯を食べてから韓国の映画を見ます。', reading: 'ゆうはんを たべてから かんこくの えいがを みます。', romaji: 'yuuhan wo tabete kara kankoku no eiga wo mimasu' }
+        ]
       },
       {
         id: 'ja-comp-s2-3',
@@ -311,7 +357,9 @@ window.LingoApp.Compose = (function () {
         reading: 'ねつが あるときは いえで やすんだほうが いいです。',
         romaji: 'netsu ga aru toki wa ie de yasunda hou ga ii desu',
         tokens: ['熱', 'が', 'あるとき', 'は', '家', 'で', '休んだ', 'ほうがいいです'],
-        alts: ['熱がある時は家で休んだほうがいいです。']
+        alts: [
+          { target: '熱がある時は家で休んだほうがいいです。', reading: 'ねつが あるときは いえで やすんだほうが いいです。', romaji: 'netsu ga aru toki wa ie de yasunda hou ga ii desu' }
+        ]
       },
       {
         id: 'ja-comp-s2-4',
@@ -323,7 +371,10 @@ window.LingoApp.Compose = (function () {
         reading: 'わたしは かんじを すこし かくことが できます。',
         romaji: 'watashi wa kanji wo sukoshi kaku koto ga dekimasu',
         tokens: ['わたし', 'は', '漢字', 'を', '少し', '書く', 'ことが', 'できます'],
-        alts: ['私は漢字を少し書けます。', '漢字を少し書くことができます。']
+        alts: [
+          { target: '私は漢字を少し書けます。', reading: 'わたしは かんじを すこし かけます。', romaji: 'watashi wa kanji wo sukoshi kakemasu' },
+          { target: '漢字を少し書くことができます。', reading: 'かんじを すこし かくことが できます。', romaji: 'kanji wo sukoshi kaku koto ga dekimasu' }
+        ]
       },
 
       // N4 (4)
@@ -337,7 +388,9 @@ window.LingoApp.Compose = (function () {
         reading: 'あしたは はじめて にほんりょうりを つくってみます。',
         romaji: 'ashita wa hajimete nihon ryouri wo tsukutte mimasu',
         tokens: ['明日', 'は', '初めて', '日本料理', 'を', '作って', 'みます'],
-        alts: ['明日ははじめて日本の料理を作ってみます。']
+        alts: [
+          { target: '明日ははじめて日本の料理を作ってみます。', reading: 'あしたは はじめて にほんの りょうりを つくってみます。', romaji: 'ashita wa hajimete nihon no ryouri wo tsukutte mimasu' }
+        ]
       },
       {
         id: 'ja-comp-s3-2',
@@ -349,7 +402,9 @@ window.LingoApp.Compose = (function () {
         reading: 'けんこうのために まいあさ みずを のむように しています。',
         romaji: 'kenkou no tame ni maiasa mizu wo nomu you ni shite imasu',
         tokens: ['健康', 'のために', '毎朝', '水', 'を', '飲む', 'ように', 'しています'],
-        alts: ['健康のため毎朝水を飲むようにしています。']
+        alts: [
+          { target: '健康のため毎朝水を飲むようにしています。', reading: 'けんこうのため まいあさ みずを のむように しています。', romaji: 'kenkou no tame maiasa mizu wo nomu you ni shite imasu' }
+        ]
       },
       {
         id: 'ja-comp-s3-3',
@@ -361,7 +416,9 @@ window.LingoApp.Compose = (function () {
         reading: 'ごごから あめが ふるかもしれないので、かさを もって いってください。',
         romaji: 'gogo kara ame ga furu kamo shirenai node kasa wo motte itte kudasai',
         tokens: ['午後から', '雨', 'が', '降る', 'かもしれないので', '傘', 'を', '持って行ってください'],
-        alts: ['午後から雨が降るかもしれませんから、傘を持って行ってください。']
+        alts: [
+          { target: '午後から雨が降るかもしれませんから、傘を持って行ってください。', reading: 'ごごから あめが ふるかもしれませんから、かさを もって いってください。', romaji: 'gogo kara ame ga furu kamo shirenai kara kasa wo motte itte kudasai' }
+        ]
       },
       {
         id: 'ja-comp-s3-4',
@@ -373,13 +430,28 @@ window.LingoApp.Compose = (function () {
         reading: 'おいそがしい ところ、しんせつに おしえて いただき ありがとう ございます。',
         romaji: 'oisogashii tokoro shinsetsu ni oshiete itadaki arigatou gozaimasu',
         tokens: ['お忙しい', 'ところ', '親切に', '教えて', 'いただき', 'ありがとうございます'],
-        alts: ['忙しいところ親切に教えてくれてありがとうございます。']
+        alts: [
+          { target: '忙しいところ親切に教えてくれてありがとうございます。', reading: 'いそがしいところ しんせつに おしえてくれて ありがとうございます。', romaji: 'isogashii tokoro shinsetsu ni oshiete kurete arigatou gozaimasu' }
+        ]
       }
     ]
   };
 
   function getCourse(courseId) {
     return window.LingoApp.COURSES && window.LingoApp.COURSES[courseId];
+  }
+
+  function normalizeAlt(a) {
+    if (!a) return null;
+    if (typeof a === 'string') return { target: a, reading: '', romaji: '' };
+    if (typeof a === 'object' && a.target) {
+      return {
+        target: String(a.target),
+        reading: a.reading ? String(a.reading) : '',
+        romaji: a.romaji ? String(a.romaji) : ''
+      };
+    }
+    return null;
   }
 
   function findGrammarExplain(unit, grammarTag) {
@@ -422,7 +494,7 @@ window.LingoApp.Compose = (function () {
           reading: s.reading || '',
           romaji: s.romaji || '',
           tokens: Array.isArray(s.tokens) ? s.tokens.slice() : [],
-          alts: Array.isArray(s.alts) ? s.alts.slice() : []
+          alts: Array.isArray(s.alts) ? s.alts.map(normalizeAlt).filter(Boolean) : []
         });
       });
     });
@@ -445,7 +517,7 @@ window.LingoApp.Compose = (function () {
         reading: ex.reading || '',
         romaji: ex.romaji || '',
         tokens: Array.isArray(ex.tokens) ? ex.tokens.slice() : [],
-        alts: Array.isArray(ex.alts) ? ex.alts.slice() : []
+        alts: Array.isArray(ex.alts) ? ex.alts.map(normalizeAlt).filter(Boolean) : []
       });
     });
 
@@ -744,7 +816,8 @@ window.LingoApp.Compose = (function () {
     }
 
     const tokens = Array.isArray(item.tokens) ? item.tokens : [];
-    const targetList = [item.target].concat(item.alts || []).filter(Boolean);
+    const altObjs = (item.alts || []).map(normalizeAlt).filter(Boolean);
+    const targetList = [item.target].concat(altObjs.map(function (a) { return a.target; })).filter(Boolean);
     const latinMode = isMostlyLatin(raw);
 
     if (courseId === 'zh') {
@@ -763,8 +836,13 @@ window.LingoApp.Compose = (function () {
       }
 
       const inPin = normPinyin(raw);
-      const readingList = [item.reading, item.romaji].filter(Boolean);
-      const matchedReadings = inPin ? readingList.filter(function (r) { return normPinyin(r) === inPin; }) : [];
+      const readingList = [item.reading, item.romaji];
+      altObjs.forEach(function (a) {
+        if (a.reading) readingList.push(a.reading);
+        if (a.romaji) readingList.push(a.romaji);
+      });
+      const validReadingList = readingList.filter(Boolean);
+      const matchedReadings = inPin ? validReadingList.filter(function (r) { return normPinyin(r) === inPin; }) : [];
       const readingHit = matchedReadings.length > 0;
       if (readingHit) {
         const toned = hasPinyinTone(raw);
@@ -872,9 +950,10 @@ window.LingoApp.Compose = (function () {
     const jaExactHit = targetList.some(function (t) { return canonJa(t) === jaCanon; });
     if (jaExactHit) {
       const pureReadingMatch = Boolean(
-        item.reading &&
-        stripPunct(item.target) !== stripPunct(item.reading) &&
-        stripPunct(raw) === stripPunct(item.reading)
+        (item.reading && stripPunct(item.target) !== stripPunct(item.reading) && stripPunct(raw) === stripPunct(item.reading)) ||
+        altObjs.some(function (a) {
+          return a.reading && stripPunct(a.target) !== stripPunct(a.reading) && stripPunct(raw) === stripPunct(a.reading);
+        })
       );
       if (pureReadingMatch) {
         return {
@@ -898,10 +977,11 @@ window.LingoApp.Compose = (function () {
       };
     }
 
-    const jaReadCanon = canonJa(item.reading || '');
+    const jaReadCandidates = [item.reading].concat(altObjs.map(function (a) { return a.reading; })).filter(Boolean);
+    const jaRomCandidates = [item.romaji].concat(altObjs.map(function (a) { return a.romaji; })).filter(Boolean);
     const jaRomIn = normJaRomaji(raw);
-    const jaReadingHit = (jaReadCanon && jaCanon === jaReadCanon) ||
-      (item.romaji && jaRomIn && normJaRomaji(item.romaji) === jaRomIn);
+    const jaReadingHit = (jaCanon && jaReadCandidates.some(function (r) { return canonJa(r) === jaCanon; })) ||
+      (jaRomIn && jaRomCandidates.some(function (rm) { return normJaRomaji(rm) === jaRomIn; }));
     if (jaReadingHit) {
       return {
         passed: true,
