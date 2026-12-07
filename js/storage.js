@@ -663,19 +663,6 @@ window.LingoApp.Storage = (function () {
     };
   }
 
-  function exportJSON() {
-    return JSON.stringify(getState(), null, 2);
-  }
-
-  function importJSON(str) {
-    const parsed = JSON.parse(str);
-    state = mergeDeep(defaultState(), parsed);
-    syncDailyRollover();
-    state.settings.resetAt = Date.now();
-    save({ forceOverwrite: true });
-    return state;
-  }
-
   function resetAll() {
     clearAuxiliaryBrowserKeys();
     state = defaultState();
@@ -712,8 +699,6 @@ window.LingoApp.Storage = (function () {
     getMistakeItems: getMistakeItems,
     getCourseDictionary: getCourseDictionary,
     getCourseStats: getCourseStats,
-    exportJSON: exportJSON,
-    importJSON: importJSON,
     resetAll: resetAll
   };
 })();
