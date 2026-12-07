@@ -517,6 +517,64 @@ window.LingoApp.Compose = (function () {
     return /[1-5]/.test(str) || /[\u0100-\u01FF\u0300-\u036Fǖǘǚǜ]/.test(String(str || '').normalize('NFD'));
   }
 
+  function detectPinyinSyllableTone(syllable) {
+    const str = String(syllable || '').normalize('NFC');
+    const digitMatch = str.match(/([1-5])$/);
+    if (digitMatch) {
+      const n = Number(digitMatch[1]);
+      return n === 5 ? 0 : n;
+    }
+    const Engine = window.LingoApp && window.LingoApp.Engine;
+    if (Engine && typeof Engine.detectSyllableTone === 'function') {
+      return Engine.detectSyllableTone(str);
+    }
+    if (/[āēīōūǖĀĒĪŌŪǕ]/.test(str)) return 1;
+    if (/[áéíóúǘÁÉÍÓÚǗ]/.test(str)) return 2;
+    if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(str)) return 3;
+    if (/[àèìòùǜÀÈÌÒÙǛ]/.test(str)) return 4;
+    return 0;
+  }
+
+  function splitPinyinSyllablesWithTones(str) {
+    const clean = String(str || '').normalize('NFC').toLowerCase();
+    const parts = clean.split(/[\s'’‘\/\-。，、？！；：·…,.?!;:"“”()（）\[\]~〜]+/).filter(Boolean);
+    const out = [];
+    const V = 'aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜv';
+    const re = new RegExp(
+      '(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?' +
+      '(?:i[' + V + ']ng|u[' + V + ']ng|[' + V + ']{1,3})' +
+      '(?:ng(?![aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜvr])|n(?![aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜvg])|r(?![aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜv]))?' +
+      '[1-5]?',
+      'g'
+    );
+    parts.forEach(function (part) {
+      const m = part.match(re);
+      if (m) m.forEach(function (syl) { out.push(syl); });
+    });
+    return out;
+  }
+
+  function comparePinyinTones(userStr, refReading) {
+    const uSyls = splitPinyinSyllablesWithTones(userStr);
+    const rSyls = splitPinyinSyllablesWithTones(refReading);
+    const len = Math.min(uSyls.length, rSyls.length);
+    const mismatches = [];
+    for (let i = 0; i < len; i++) {
+      const expectedTone = detectPinyinSyllableTone(rSyls[i]);
+      if (expectedTone === 0) continue; // neutral tone skipped
+      const gotTone = detectPinyinSyllableTone(uSyls[i]);
+      if (gotTone !== expectedTone) {
+        mismatches.push({
+          userSyl: uSyls[i],
+          refSyl: rSyls[i],
+          gotTone: gotTone,
+          expectedTone: expectedTone
+        });
+      }
+    }
+    return mismatches;
+  }
+
   function normPinyin(str) {
     return String(str || '')
       .normalize('NFD')
@@ -706,9 +764,39 @@ window.LingoApp.Compose = (function () {
 
       const inPin = normPinyin(raw);
       const readingList = [item.reading, item.romaji].filter(Boolean);
-      const readingHit = Boolean(inPin) && readingList.some(function (r) { return normPinyin(r) === inPin; });
+      const matchedReadings = inPin ? readingList.filter(function (r) { return normPinyin(r) === inPin; }) : [];
+      const readingHit = matchedReadings.length > 0;
       if (readingHit) {
         const toned = hasPinyinTone(raw);
+        if (toned) {
+          const tonedRefs = matchedReadings.filter(function (r) { return hasPinyinTone(r); });
+          if (tonedRefs.length > 0) {
+            let bestMismatches = null;
+            tonedRefs.forEach(function (refR) {
+              const mm = comparePinyinTones(raw, refR);
+              if (bestMismatches === null || mm.length < bestMismatches.length) {
+                bestMismatches = mm;
+              }
+            });
+            if (bestMismatches && bestMismatches.length > 0) {
+              const wrongCnt = bestMismatches.length;
+              const toneScore = Math.max(65, 90 - wrongCnt * 10);
+              const mmList = bestMismatches.map(function (m) {
+                return m.userSyl + ' → ' + m.refSyl + '(' + m.expectedTone + '성)';
+              }).join(', ');
+              return {
+                passed: false,
+                status: 'close',
+                toneMismatch: true,
+                score: toneScore,
+                input: raw,
+                heading: '성조 ' + wrongCnt + '개를 확인하세요',
+                detail: '성조가 다른 음절: ' + mmList,
+                tokenDiff: tokens.map(function (tk) { return { text: tk, matched: true }; })
+              };
+            }
+          }
+        }
         return {
           passed: true,
           status: 'reading_match',
