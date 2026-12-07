@@ -793,7 +793,7 @@ window.LingoApp.UI = (function () {
         '</div>' +
         '<div class="hero-bento">' +
           '<button class="bento-tile bento-marigold" id="bento-next-btn">' +
-            '<span class="bento-watermark" aria-hidden="true">' + (s.activeCourse === 'zh' ? '新' : '語') + '</span>' +
+            '<span class="bento-watermark" aria-hidden="true" lang="' + langAttr(s.activeCourse) + '">' + (s.activeCourse === 'zh' ? '新' : '語') + '</span>' +
             '<div>' +
               '<span class="bento-tag">추천 다음 단계 · ' + nextStep.unit.number + '단원</span>' +
               '<div class="bento-title">' + esc(nextStep.meta.title) + '</div>' +
@@ -1726,7 +1726,7 @@ window.LingoApp.UI = (function () {
               '<div class="compose-list-badges">' +
                 '<span class="compose-sec-pill" style="background:' + esc(it.sectionColor) + '">' + esc(it.sectionLevel) + '</span>' +
                 '<span class="compose-tag-pill">' + esc(it.unitTitle) + '</span>' +
-                (it.grammarTag ? '<span class="compose-tag-pill">' + esc(it.grammarTag) + '</span>' : '') +
+                (it.grammarTag ? '<span class="compose-tag-pill">' + tgtAuto(it.grammarTag, s.activeCourse) + '</span>' : '') +
               '</div>' +
               '<span class="compose-status-badge ' + statusCls + '">' + statusTxt + '</span>' +
             '</div>' +
@@ -1762,7 +1762,7 @@ window.LingoApp.UI = (function () {
           '<div class="compose-list-badges">' +
             '<span class="compose-sec-pill" style="background:' + esc(item.sectionColor) + '">' + esc(item.sectionLevel) + '</span>' +
             '<span class="compose-tag-pill">' + esc(item.unitTitle) + '</span>' +
-            (item.grammarTag ? '<span class="compose-tag-pill">' + esc(item.grammarTag) + '</span>' : '') +
+            (item.grammarTag ? '<span class="compose-tag-pill">' + tgtAuto(item.grammarTag, s.activeCourse) + '</span>' : '') +
             (rec && rec.passed ? '<span class="compose-status-badge is-passed">완료됨</span>' : '') +
           '</div>' +
           '<div class="compose-nav-controls">' +
@@ -4708,7 +4708,7 @@ window.LingoApp.UI = (function () {
                   else if (cIdx === pickedIdx) cls += ' wrong';
                 }
                 return '<button type="button" class="' + cls + '" data-dlg-q="' + qKey + '" data-dlg-c="' + cIdx + '">' +
-                  esc(c) +
+                  tgtAuto(c, s.activeCourse) +
                 '</button>';
               }).join('') +
             '</div>' +
