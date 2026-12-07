@@ -3319,6 +3319,24 @@ window.LingoApp.UI = (function () {
     return false;
   }
 
+  function cloneQuestionForRetry(q) {
+    if (!q || typeof q !== 'object') return q;
+    const copy = Object.assign({}, q);
+    if (Array.isArray(q.choices) && q.choices.length > 1 && typeof q.correctIndex === 'number' && q.choices[q.correctIndex]) {
+      const correctRef = q.choices[q.correctIndex];
+      const shuffled = q.choices.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = shuffled[i];
+        shuffled[i] = shuffled[j];
+        shuffled[j] = tmp;
+      }
+      copy.choices = shuffled;
+      copy.correctIndex = shuffled.indexOf(correctRef);
+    }
+    return copy;
+  }
+
   function submitCurrentQuestion() {
     if (!runner || runner.finished) return;
     if (runner.inRetryTransition) {
@@ -3380,7 +3398,7 @@ window.LingoApp.UI = (function () {
     runner.feedbackNote = note;
     runner.answeredCount += 1;
 
-    if (q.itemId) {
+    if (q.itemId && !runner.inRetryPhase) {
       Storage.recordAnswer(runner.lesson.courseId, q.itemId, isCorrect);
     }
 
@@ -3396,7 +3414,7 @@ window.LingoApp.UI = (function () {
       Audio.playWrong();
       runner.combo = 0;
       if (q.type !== 'match_pairs') {
-        runner.retryQueue.push(q);
+        runner.retryQueue.push(cloneQuestionForRetry(q));
       }
     }
 
@@ -3413,7 +3431,7 @@ window.LingoApp.UI = (function () {
     runner.combo = 0;
     runner.answeredCount += 1;
     runner.feedbackNote = '건너뛰었습니다. 정답: ' + q.explain;
-    if (q.type !== 'match_pairs') runner.retryQueue.push(q);
+    if (q.type !== 'match_pairs') runner.retryQueue.push(cloneQuestionForRetry(q));
     Audio.playWrong();
     saveLessonSession();
     renderLessonStep();
