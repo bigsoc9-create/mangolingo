@@ -5140,6 +5140,12 @@ window.LingoApp.UI = (function () {
   }
 
   function handleKeydown(e) {
+    const topDialog = dialogStack.length ? dialogStack[dialogStack.length - 1] : null;
+    const topId = topDialog && topDialog.modalEl ? topDialog.modalEl.id : '';
+    if (topId && topId !== 'lesson-modal' && topId !== 'exam-modal' && e.key !== 'Escape') {
+      return;
+    }
+
     if (e.key === 'Escape') {
       const confirmModal = document.getElementById('confirm-modal');
       if (confirmModal && !confirmModal.classList.contains('hidden')) return;
