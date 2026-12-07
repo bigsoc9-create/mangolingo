@@ -9,7 +9,7 @@
   - 문자·필기(중국어 성조·성모운모·한자 필순 / 일본어 가나·기초 한자 필기)
   - 중국어 성조 판별(`不`/`一` 변조 해설 포함) & 일본어 장음·촉음 최소대립쌍(24쌍)
   - 문장 받아쓰기(0.7× 느린 속도 지원)
-  - 한중일 한자 다리(공통 한자어 110개 + 동형이의어 함정 24개)
+  - 한중일 한자어 비교(공통 한자어 110개 + 동형이의어 함정 24개)
   - 실전 상황 회화 18편(연속 듣기·화자 B 역할극 가리기·이해 퀴즈)
   - 중국어 양사(13종) · 일본어 조수사 음변화표(9종) · 일본어 동사 활용 매트릭스(84개, 예외 1그룹 6종 포함)
   - 한국어 제시문 직접 작문 스튜디오(어순 LCS·긍부정 극성 검사)
@@ -18,7 +18,7 @@
 
 ## 파일 구조 (Classic Script Loading Order)
 1. `data/zh-data.js`, `data/zh-hsk-vocab.js`, `data/ja-data.js`, `data/ja-jlpt-vocab.js` — 코스, 어휘 팩, 단원/예문, 문화 노트 데이터
-2. `data/hanja-bridge.js`, `data/ja-minimal-pairs.js`, `data/dialogues.js`, `data/counters.js`, `data/ja-verbs.js` — 한자 다리, 최소대립쌍, 상황 회화, 양사·조수사, 동사 활용표 데이터
+2. `data/hanja-bridge.js`, `data/ja-minimal-pairs.js`, `data/dialogues.js`, `data/counters.js`, `data/ja-verbs.js` — 한중일 한자어 비교, 최소대립쌍, 상황 회화, 양사·조수사, 동사 활용표 데이터
 3. `js/audio.js`, `js/storage.js`, `js/cloud.js` — 음성, 로컬 상태 관리(`system/light/dark` 3모드 테마 포함), Firebase Auth/Firestore 동기화
 4. `js/engine.js`, `js/exam.js`, `js/writing.js`, `js/compose.js` — 레슨·드릴·모의시험·필기·작문 채점 엔진
 5. `js/ui.js`, `js/app.js` — 화면 렌더링, 접근성 포커스 트랩, 온보딩·세션 복구, 이벤트 바인딩

@@ -350,7 +350,7 @@ window.LingoApp.UI = (function () {
       { id: 'characters', label: isZh ? '문자·필기' : '가나·필기', icon: ICONS.pen },
       { id: 'sound', label: isZh ? '성조 드릴' : '장음·촉음', icon: ICONS.headphones },
       { id: 'dictation', label: '받아쓰기', icon: ICONS.speaker },
-      { id: 'hanja', label: '한자 다리', icon: ICONS.layers },
+      { id: 'hanja', label: '한자어 비교', icon: ICONS.layers },
       { id: 'dialogue', label: '상황 회화', icon: ICONS.play },
       { id: 'grammar', label: isZh ? '양사' : '조수사·동사', icon: ICONS.book },
       { id: 'compose', label: '작문', icon: ICONS.check },
@@ -4451,7 +4451,7 @@ window.LingoApp.UI = (function () {
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">' +
           '<div>' +
             '<div class="hero-eyebrow">한국인 맞춤 어휘 가속</div>' +
-            '<h2 style="margin:4px 0 6px">한중일 한자 다리 (Hanja Bridge)</h2>' +
+            '<h2 style="margin:4px 0 6px">한중일 한자어 비교</h2>' +
             '<p class="side-subtext" style="margin:0">한국어 한자어 ' + bridge.sameMeaning.length + '개의 중국어·일본어 대응 표현과, 뜻이 다른 동형이의어 ' + bridge.falseFriends.length + '개를 한눈에 비교합니다.</p>' +
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
