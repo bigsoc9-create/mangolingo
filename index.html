@@ -119,6 +119,7 @@
         </div>
         <div class="lesson-header-right">
           <span id="lesson-step-counter" class="lesson-step-counter">1 / 8</span>
+          <span id="lesson-retry-badge" class="retry-pill hidden">다시 풀기 +0</span>
           <span id="lesson-combo-badge" class="combo-badge hidden">0연속</span>
         </div>
       </header>
@@ -187,6 +188,36 @@
         <button id="guidebook-close-btn" class="modal-close-btn" aria-label="닫기">✕</button>
       </div>
       <div id="guidebook-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Confirm / Safety Dialog -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <div class="modal-card confirm-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="confirm-title">확인</h2>
+        </div>
+        <button id="confirm-close-btn" class="modal-close-btn" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-desc" class="confirm-desc"></p>
+        <div id="confirm-type-wrap" class="confirm-type-wrap hidden">
+          <label for="confirm-type-input" id="confirm-type-label" class="confirm-type-label"></label>
+          <input id="confirm-type-input" class="typing-input confirm-type-input" type="text" autocomplete="off">
+        </div>
+        <div class="confirm-actions">
+          <button id="confirm-cancel-btn" class="btn-secondary" type="button">취소</button>
+          <button id="confirm-ok-btn" class="btn-primary" type="button">확인</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Visit 3-Step Onboarding Modal -->
+  <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="modal-card onboarding-card">
+      <div id="onboarding-body" class="modal-body"></div>
     </div>
   </div>
 

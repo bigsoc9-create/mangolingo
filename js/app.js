@@ -50,17 +50,13 @@ window.LingoApp = window.LingoApp || {};
     const toggleDarkBtn = document.getElementById('toggle-dark-btn');
     if (toggleDarkBtn) {
       toggleDarkBtn.addEventListener('click', function () {
-        const curr = Storage.getState().settings.darkMode;
-        Storage.updateSettings({ darkMode: !curr });
-        UI.renderAll();
+        UI.cycleDarkMode();
       });
     }
 
     // Lesson modal controls
     document.getElementById('lesson-close-btn').addEventListener('click', function () {
-      if (!UI.isLessonActive() || window.confirm('진행 중인 레슨을 종료할까요?')) {
-        UI.closeLesson();
-      }
+      UI.requestCloseLesson();
     });
 
     document.getElementById('lesson-check-btn').addEventListener('click', function () {
@@ -73,11 +69,11 @@ window.LingoApp = window.LingoApp || {};
 
     // Guidebook modal close
     document.getElementById('guidebook-close-btn').addEventListener('click', function () {
-      document.getElementById('guidebook-modal').classList.add('hidden');
+      UI.closeGuidebook();
     });
     document.getElementById('guidebook-modal').addEventListener('click', function (e) {
       if (e.target.id === 'guidebook-modal') {
-        document.getElementById('guidebook-modal').classList.add('hidden');
+        UI.closeGuidebook();
       }
     });
 
@@ -85,9 +81,7 @@ window.LingoApp = window.LingoApp || {};
     const examCloseBtn = document.getElementById('exam-close-btn');
     if (examCloseBtn) {
       examCloseBtn.addEventListener('click', function () {
-        if (!UI.isExamActive() || window.confirm('진행 중인 모의시험을 종료할까요? (현재 답안은 저장되지 않습니다)')) {
-          UI.closeExam();
-        }
+        UI.requestCloseExam();
       });
     }
     const examOmrBtn = document.getElementById('exam-omr-toggle-btn');

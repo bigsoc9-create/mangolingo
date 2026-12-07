@@ -33,7 +33,7 @@ window.LingoApp.Storage = (function () {
         showPlainPinyin: false,
         showRomaji: false,
         soundOn: true,
-        darkMode: false,
+        darkMode: 'system',
         unlimitedHearts: false,
         unlockAll: false,
         dailyGoal: 50,
@@ -71,6 +71,11 @@ window.LingoApp.Storage = (function () {
     if (saved.activeTab) out.activeTab = saved.activeTab;
     if (saved.settings && typeof saved.settings === 'object') {
       Object.assign(out.settings, saved.settings);
+    }
+    if (out.settings.darkMode === true) out.settings.darkMode = 'dark';
+    else if (out.settings.darkMode === false) out.settings.darkMode = 'light';
+    else if (out.settings.darkMode !== 'system' && out.settings.darkMode !== 'light' && out.settings.darkMode !== 'dark') {
+      out.settings.darkMode = 'system';
     }
     if (saved.stats && typeof saved.stats === 'object') {
       Object.assign(out.stats, saved.stats);

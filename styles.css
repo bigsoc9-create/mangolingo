@@ -5046,3 +5046,199 @@ body.dark .vocab-unit-card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==================== PHASE 5 POLISH, DIALOGS, ONBOARDING, REDUCED MOTION ==================== */
+.retry-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--wrong-soft);
+  color: var(--wrong);
+  white-space: nowrap;
+}
+
+.lesson-progress-fill.is-retry {
+  background: var(--gold);
+}
+
+.retry-transition-box {
+  max-width: 440px;
+  margin: 40px auto;
+  text-align: center;
+  padding: 28px 20px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.retry-transition-box h2 {
+  margin: 14px 0 8px;
+}
+
+.theme-seg-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  gap: 3px;
+}
+
+.theme-seg-btn {
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.theme-seg-btn.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.confirm-card {
+  max-width: 440px;
+}
+
+.confirm-desc {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.confirm-type-wrap {
+  margin-bottom: 16px;
+}
+
+.confirm-type-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--wrong);
+  margin-bottom: 6px;
+}
+
+.confirm-type-input {
+  font-size: 16px;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.onboarding-card {
+  max-width: 540px;
+}
+
+.onboarding-steps {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.onboarding-step-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--bg-soft);
+  color: var(--text-muted);
+}
+
+.onboarding-step-pill.active {
+  background: var(--accent-soft);
+  color: var(--reading);
+}
+
+.onboarding-step-pill.done {
+  background: var(--correct-soft);
+  color: var(--correct);
+}
+
+.onboarding-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.onboarding-choice-card {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.onboarding-choice-card.active {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.onboarding-choice-card strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.onboarding-choice-card small {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.onboarding-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.resume-lesson-banner,
+.sync-nudge-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+}
+
+.resume-lesson-banner {
+  background: var(--accent-soft);
+  border-color: var(--accent-strong);
+}
+
+.sync-nudge-banner {
+  background: var(--card);
+}
+
+@media (max-width: 600px) {
+  .onboarding-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
