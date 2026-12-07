@@ -15,10 +15,81 @@ window.LingoApp.Cloud = (function () {
   let pushTimer = null;
   let hasDirtyPending = false;
   let lastAppliedRemoteAt = 0;
+  let lastPushedDigest = '';
   let initialized = false;
 
   function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
+  }
+
+  function stableStringify(val) {
+    if (val === null || typeof val !== 'object') return JSON.stringify(val);
+    if (Array.isArray(val)) return '[' + val.map(stableStringify).join(',') + ']';
+    const keys = Object.keys(val).sort();
+    const parts = [];
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (val[k] === undefined) continue;
+      parts.push(JSON.stringify(k) + ':' + stableStringify(val[k]));
+    }
+    return '{' + parts.join(',') + '}';
+  }
+
+  function normalizeCourseProg(p) {
+    const src = p && typeof p === 'object' ? p : {};
+    return {
+      completedLessons: src.completedLessons || {},
+      mastery: src.mastery || {},
+      writtenChars: src.writtenChars || {},
+      composedSentences: src.composedSentences || {}
+    };
+  }
+
+  function stateDigest(stateObj) {
+    if (!stateObj || typeof stateObj !== 'object') return '';
+    const rawSet = stateObj.settings && typeof stateObj.settings === 'object' ? stateObj.settings : {};
+    let darkMode = rawSet.darkMode;
+    if (darkMode === true) darkMode = 'dark';
+    else if (darkMode === false) darkMode = 'light';
+    else if (darkMode !== 'system' && darkMode !== 'light' && darkMode !== 'dark') darkMode = 'system';
+
+    const rawStats = stateObj.stats && typeof stateObj.stats === 'object' ? stateObj.stats : {};
+    const rawHearts = stateObj.hearts && typeof stateObj.hearts === 'object' ? stateObj.hearts : {};
+    const rawProg = stateObj.progress && typeof stateObj.progress === 'object' ? stateObj.progress : {};
+
+    return stableStringify({
+      activeCourse: stateObj.activeCourse === 'ja' ? 'ja' : 'zh',
+      settings: {
+        showReading: rawSet.showReading !== undefined ? Boolean(rawSet.showReading) : true,
+        showPlainPinyin: Boolean(rawSet.showPlainPinyin),
+        showRomaji: Boolean(rawSet.showRomaji),
+        soundOn: rawSet.soundOn !== undefined ? Boolean(rawSet.soundOn) : true,
+        darkMode: darkMode,
+        unlimitedHearts: Boolean(rawSet.unlimitedHearts),
+        unlockAll: Boolean(rawSet.unlockAll),
+        dailyGoal: Number(rawSet.dailyGoal || 50),
+        resetAt: Number(rawSet.resetAt || 0)
+      },
+      stats: {
+        totalXp: Number(rawStats.totalXp || 0),
+        streak: Number(rawStats.streak || 0),
+        lastStudyDate: rawStats.lastStudyDate || null,
+        dailyXp: Number(rawStats.dailyXp || 0),
+        dailyDate: rawStats.dailyDate || null,
+        lessonsCompleted: Number(rawStats.lessonsCompleted || 0),
+        history: rawStats.history || {}
+      },
+      hearts: {
+        count: rawHearts.count !== undefined ? Number(rawHearts.count) : 5,
+        max: Number(rawHearts.max || 5),
+        lastLossAt: rawHearts.lastLossAt || null
+      },
+      progress: {
+        zh: normalizeCourseProg(rawProg.zh),
+        ja: normalizeCourseProg(rawProg.ja)
+      },
+      examHistory: stateObj.examHistory || {}
+    });
   }
 
   function getStoredOwnerUid() {
@@ -335,9 +406,11 @@ window.LingoApp.Cloud = (function () {
 
     if (forceOverwrite || typeof db.runTransaction !== 'function') {
       const payload = buildPayload(currentUser, s);
+      const pushedDigest = stateDigest(s);
       return docRef.set(payload)
         .then(function () {
           lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, s.updatedAt || 0);
+          lastPushedDigest = pushedDigest;
           lastSyncAt = Date.now();
           setStatus('synced');
           notify({ type: 'synced' });
@@ -358,13 +431,14 @@ window.LingoApp.Cloud = (function () {
       return tx.get(docRef).then(function (snap) {
         const localSnap = clone(Storage.getState());
         if (!localSnap.updatedAt) localSnap.updatedAt = stamp;
+        const localDigest = stateDigest(localSnap);
         let toWrite = localSnap;
         if (snap && snap.exists && snap.data() && snap.data().state) {
           const remoteData = snap.data();
           const remoteState = remoteData.state;
           const merged = mergeStates(localSnap, remoteState);
           merged.updatedAt = Math.max(merged.updatedAt || 0, localSnap.updatedAt || 0, remoteData.updatedAt || 0, Date.now());
-          mergedFromRemote = JSON.stringify(merged) !== JSON.stringify(localSnap);
+          mergedFromRemote = stateDigest(merged) !== localDigest;
           toWrite = merged;
         }
         writtenState = clone(toWrite);
@@ -375,10 +449,11 @@ window.LingoApp.Cloud = (function () {
     })
       .then(function (payload) {
         lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, (payload && payload.updatedAt) || 0);
+        lastPushedDigest = stateDigest(writtenState);
         const currentLocal = Storage.getState();
         const postMerged = mergeStates(currentLocal, writtenState);
         postMerged.updatedAt = Math.max(postMerged.updatedAt || 0, writtenState.updatedAt || 0);
-        if (JSON.stringify(postMerged) !== JSON.stringify(currentLocal)) {
+        if (stateDigest(postMerged) !== stateDigest(currentLocal)) {
           Storage.replaceState(postMerged, { silent: true });
           if (mergedFromRemote) notify({ type: 'remote_sync' });
         }
@@ -427,24 +502,24 @@ window.LingoApp.Cloud = (function () {
       const remoteUpdatedAt = data.updatedAt || (data.state && data.state.updatedAt) || 0;
       const localState = Storage.getState();
       const merged = mergeStates(localState, data.state);
-      const localStr = JSON.stringify(localState);
-      const remoteStr = JSON.stringify(data.state);
-      const mergedStr = JSON.stringify(merged);
+      const localDigest = stateDigest(localState);
+      const remoteDigest = stateDigest(data.state);
+      const mergedDigest = stateDigest(merged);
 
-      if (mergedStr === localStr && mergedStr === remoteStr) {
+      if (mergedDigest === localDigest && mergedDigest === remoteDigest) {
         lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, remoteUpdatedAt);
         return;
       }
 
       lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, remoteUpdatedAt);
-      if (mergedStr !== localStr) {
+      if (mergedDigest !== localDigest) {
         merged.updatedAt = Math.max(merged.updatedAt || 0, remoteUpdatedAt);
         Storage.replaceState(merged, { silent: true });
         lastSyncAt = Date.now();
         setStatus('synced');
         notify({ type: 'remote_sync' });
       }
-      if (mergedStr !== remoteStr) {
+      if (mergedDigest !== remoteDigest && !hasDirtyPending && mergedDigest !== lastPushedDigest) {
         schedulePush(merged);
       }
     }, function (err) {
@@ -469,14 +544,14 @@ window.LingoApp.Cloud = (function () {
           lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, remoteStamp);
 
           const merged = mergeStates(localState, remoteState);
-          const localStr = JSON.stringify(localState);
-          const remoteStr = JSON.stringify(remoteState);
-          const mergedStr = JSON.stringify(merged);
+          const localDigest = stateDigest(localState);
+          const remoteDigest = stateDigest(remoteState);
+          const mergedDigest = stateDigest(merged);
 
-          if (mergedStr !== localStr) {
+          if (mergedDigest !== localDigest) {
             Storage.replaceState(merged, { silent: true });
           }
-          if (mergedStr !== remoteStr) {
+          if (mergedDigest !== remoteDigest) {
             return pushStateNow();
           }
           lastSyncAt = Date.now();
@@ -545,6 +620,7 @@ window.LingoApp.Cloud = (function () {
           hasDirtyPending = false;
           currentUser = null;
           lastAppliedRemoteAt = 0;
+          lastPushedDigest = '';
           setStatus('idle');
           notify({ type: 'auth_out' });
         }
@@ -622,6 +698,7 @@ window.LingoApp.Cloud = (function () {
         pushTimer = null;
       }
       hasDirtyPending = false;
+      lastPushedDigest = '';
       setStoredOwnerUid('');
       return auth.signOut().then(function () {
         if (Storage.clearLocalForSignOut) {

@@ -427,11 +427,28 @@ window.LingoApp.UI = (function () {
   function showToast(msg) {
     const container = document.getElementById('toast-container');
     if (!container) return;
+    const text = String(msg || '');
+    const existing = Array.prototype.find.call(container.children, function (node) {
+      return node.textContent === text;
+    });
+    if (existing) {
+      if (existing._toastTimer) clearTimeout(existing._toastTimer);
+      existing._toastTimer = setTimeout(function () {
+        if (existing.parentNode) existing.parentNode.removeChild(existing);
+      }, 2600);
+      return;
+    }
+    while (container.children.length >= 3) {
+      const oldest = container.firstElementChild;
+      if (oldest && oldest._toastTimer) clearTimeout(oldest._toastTimer);
+      if (oldest && oldest.parentNode) oldest.parentNode.removeChild(oldest);
+      else break;
+    }
     const el = document.createElement('div');
     el.className = 'toast';
-    el.textContent = msg;
+    el.textContent = text;
     container.appendChild(el);
-    setTimeout(function () {
+    el._toastTimer = setTimeout(function () {
       if (el.parentNode) el.parentNode.removeChild(el);
     }, 2600);
   }
