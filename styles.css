@@ -3333,6 +3333,10 @@ body.dark .vocab-unit-card {
   padding: 18px;
 }
 
+#confirm-modal {
+  z-index: 130;
+}
+
 .modal-card {
   max-width: 660px;
   width: 100%;

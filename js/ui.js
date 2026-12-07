@@ -137,6 +137,8 @@ window.LingoApp.UI = (function () {
       dialogStack.splice(existingIdx, 1);
     }
     modalEl.classList.remove('hidden');
+    const baseZ = modalEl.id === 'confirm-modal' ? 130 : 100;
+    modalEl.style.zIndex = String(baseZ + dialogStack.length * 10);
     if (!modalEl.hasAttribute('tabindex')) modalEl.setAttribute('tabindex', '-1');
 
     const keyHandler = function (e) {
@@ -178,6 +180,7 @@ window.LingoApp.UI = (function () {
   function closeAccessibleDialog(modalEl) {
     if (!modalEl) return;
     modalEl.classList.add('hidden');
+    modalEl.style.zIndex = '';
     const idx = dialogStack.findIndex(function (d) { return d.modalEl === modalEl; });
     if (idx !== -1) {
       const entry = dialogStack[idx];
