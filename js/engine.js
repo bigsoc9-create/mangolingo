@@ -1198,7 +1198,7 @@ window.LingoApp.Engine = (function () {
     return out;
   }
 
-  function formatToneSandhiNote(text, tones) {
+  function formatToneSandhiNote(text, tones, origTones) {
     const chars = String(text || '');
     const notes = [];
     if (chars.indexOf('不') !== -1 && chars.length > 1) {
@@ -1212,6 +1212,9 @@ window.LingoApp.Engine = (function () {
       if (tones[yIdx] === 2 || tones[yIdx] === 4) {
         notes.push('변조(变调): "一(yī)"은 4성 앞에서 2성(yí), 1·2·3성 앞에서 4성(yì)으로 바뀝니다.');
       }
+    }
+    if (origTones && origTones.length === 2 && origTones[0] === 3 && origTones[1] === 3) {
+      notes.push('변조(变调): 3성이 연속되면 앞 음절은 2성으로 발음합니다. 표기는 3성+3성.');
     }
     return notes.join(' ');
   }
@@ -1269,7 +1272,9 @@ window.LingoApp.Engine = (function () {
     ];
 
     const questions = picked.map(function (item) {
-      const sandhi = formatToneSandhiNote(item.text, item.tones);
+      const isThirdPair = item.tones.length === 2 && item.tones[0] === 3 && item.tones[1] === 3;
+      const answerTones = isThirdPair ? [2, 3] : item.tones;
+      const sandhi = formatToneSandhiNote(item.text, answerTones, item.tones);
       const baseExplain = item.text + ' [' + item.reading + '] = ' + item.ko + (sandhi ? ' · ' + sandhi : '');
       const toneless = stripToneMarks(item.reading);
 
@@ -1300,16 +1305,17 @@ window.LingoApp.Engine = (function () {
         };
       }
 
-      const trueKey = item.tones[0] + '-' + item.tones[1];
+      const trueKey = answerTones[0] + '-' + answerTones[1];
+      const origKey = item.tones[0] + '-' + item.tones[1];
       const comboPool = [];
       for (let a = 1; a <= 4; a++) {
         for (let b = 1; b <= 4; b++) {
           const k = a + '-' + b;
-          if (k !== trueKey) comboPool.push([a, b]);
+          if (k !== trueKey && k !== origKey) comboPool.push([a, b]);
         }
       }
       const distCombos = shuffle(comboPool).slice(0, 3);
-      const choices = shuffle([item.tones].concat(distCombos)).map(function (pair, idx) {
+      const choices = shuffle([answerTones].concat(distCombos)).map(function (pair, idx) {
         const k = pair[0] + '-' + pair[1];
         return {
           id: 'tp2-' + idx,
