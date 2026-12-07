@@ -3347,10 +3347,10 @@ window.LingoApp.UI = (function () {
       isCorrect = runner.selectedIdx === q.correctIndex;
     } else if (q.type === 'dictation') {
       const compRes = Compose && q.composeItem
-        ? Compose.gradeComposition(runner.typingValue, q.composeItem, q.courseId)
+        ? Compose.gradeComposition(runner.typingValue, q.composeItem, q.courseId, { strict: true })
         : { passed: false, heading: '채점 오류' };
       isCorrect = Boolean(compRes.passed);
-      note = (compRes.heading ? compRes.heading + ' — ' : '') + q.explain;
+      note = (compRes.heading ? compRes.heading + ' — ' : '') + (!isCorrect && compRes.detail ? compRes.detail + ' — ' : '') + q.explain;
     } else if (q.type === 'word_bank') {
       const built = runner.selectedTiles.map(function (tid) {
         const t = q.bank.find(function (x) { return x.tileId === tid; });

@@ -801,7 +801,7 @@ window.LingoApp.Compose = (function () {
     return /(ない|ません|なかった|ませんでした|じゃありません|ではありません)/.test(hira);
   }
 
-  function gradeComposition(userInput, item, courseId) {
+  function gradeComposition(userInput, item, courseId, options) {
     const raw = String(userInput || '').trim();
     if (!raw || !item) {
       return {
@@ -815,9 +815,11 @@ window.LingoApp.Compose = (function () {
       };
     }
 
+    const isStrict = Boolean(options && options.strict);
     const tokens = Array.isArray(item.tokens) ? item.tokens : [];
     const altObjs = (item.alts || []).map(normalizeAlt).filter(Boolean);
-    const targetList = [item.target].concat(altObjs.map(function (a) { return a.target; })).filter(Boolean);
+    const activeAlts = isStrict ? [] : altObjs;
+    const targetList = [item.target].concat(activeAlts.map(function (a) { return a.target; })).filter(Boolean);
     const latinMode = isMostlyLatin(raw);
 
     if (courseId === 'zh') {
@@ -837,7 +839,7 @@ window.LingoApp.Compose = (function () {
 
       const inPin = normPinyin(raw);
       const readingList = [item.reading, item.romaji];
-      altObjs.forEach(function (a) {
+      activeAlts.forEach(function (a) {
         if (a.reading) readingList.push(a.reading);
         if (a.romaji) readingList.push(a.romaji);
       });
@@ -886,6 +888,24 @@ window.LingoApp.Compose = (function () {
             : '병음 철자와 어순은 정확합니다. 성조는 채점되지 않았으니 아래 성조·한자 정표기를 함께 확인해 보세요.',
           tokenDiff: tokens.map(function (tk) { return { text: tk, matched: true }; })
         };
+      }
+
+      if (isStrict && altObjs.length) {
+        const hitAltZh = altObjs.some(function (a) {
+          return canonZh(a.target) === inCanon ||
+            (inPin && ((a.reading && normPinyin(a.reading) === inPin) || (a.romaji && normPinyin(a.romaji) === inPin)));
+        });
+        if (hitAltZh) {
+          return {
+            passed: false,
+            status: 'close',
+            score: 85,
+            input: raw,
+            heading: '거의 맞았어요! (표현 차이)',
+            detail: '들은 문장과 표현이 다릅니다',
+            tokenDiff: tokens.map(function (tk) { return { text: tk, matched: true }; })
+          };
+        }
       }
 
       const tokenNorms = tokens.map(function (tk) {
@@ -951,7 +971,7 @@ window.LingoApp.Compose = (function () {
     if (jaExactHit) {
       const pureReadingMatch = Boolean(
         (item.reading && stripPunct(item.target) !== stripPunct(item.reading) && stripPunct(raw) === stripPunct(item.reading)) ||
-        altObjs.some(function (a) {
+        activeAlts.some(function (a) {
           return a.reading && stripPunct(a.target) !== stripPunct(a.reading) && stripPunct(raw) === stripPunct(a.reading);
         })
       );
@@ -977,8 +997,8 @@ window.LingoApp.Compose = (function () {
       };
     }
 
-    const jaReadCandidates = [item.reading].concat(altObjs.map(function (a) { return a.reading; })).filter(Boolean);
-    const jaRomCandidates = [item.romaji].concat(altObjs.map(function (a) { return a.romaji; })).filter(Boolean);
+    const jaReadCandidates = [item.reading].concat(activeAlts.map(function (a) { return a.reading; })).filter(Boolean);
+    const jaRomCandidates = [item.romaji].concat(activeAlts.map(function (a) { return a.romaji; })).filter(Boolean);
     const jaRomIn = normJaRomaji(raw);
     const jaReadingHit = (jaCanon && jaReadCandidates.some(function (r) { return canonJa(r) === jaCanon; })) ||
       (jaRomIn && jaRomCandidates.some(function (rm) { return normJaRomaji(rm) === jaRomIn; }));
@@ -992,6 +1012,25 @@ window.LingoApp.Compose = (function () {
         detail: '발음과 문장 구조가 정확합니다. 한자·가나 정표기도 함께 확인해 보세요.',
         tokenDiff: tokens.map(function (tk) { return { text: tk, matched: true }; })
       };
+    }
+
+    if (isStrict && altObjs.length) {
+      const hitAltJa = altObjs.some(function (a) {
+        return canonJa(a.target) === jaCanon ||
+          (a.reading && canonJa(a.reading) === jaCanon) ||
+          (jaRomIn && a.romaji && normJaRomaji(a.romaji) === jaRomIn);
+      });
+      if (hitAltJa) {
+        return {
+          passed: false,
+          status: 'close',
+          score: 85,
+          input: raw,
+          heading: '거의 맞았어요! (표현 차이)',
+          detail: '들은 문장과 표현이 다릅니다',
+          tokenDiff: tokens.map(function (tk) { return { text: tk, matched: true }; })
+        };
+      }
     }
 
     const jaTokenNorms = tokens.map(function (tk) {
