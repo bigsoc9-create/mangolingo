@@ -110,16 +110,11 @@ window.LingoApp.Exam = (function () {
     {
       id: 'jstar-1',
       sectionId: 's1',
-      before: '昨日 駅で',
-      after: '話しました。',
-      choices: ['と', '会った', '友達', 'に'],
-      correctIndex: 2, // 昨日 駅で [会った] [友達] [と] [?] -> Wait: let's keep strict 4-slot order: 昨日 駅で 会った [友達] と
-      // Full: 昨日 駅で (0:よく) (1:会った) (2:★友達) (3:と) 話しました
       before: '昨日',
       after: '話しました。',
       choices: ['駅で', '会った', '友達', 'と'],
-      correctIndex: 2,
-      explain: '昨日 駅で(1) 会った(2) 友達(3 ★) と(4) 話しました。(어제 역에서 만난 친구와 이야기했습니다.)'
+      correctIndex: 0,
+      explain: '昨日 駅で(1 ★) 会った(2) 友達(3) と(4) 話しました。(어제 역에서 만난 친구와 이야기했습니다.)'
     },
     {
       id: 'jstar-2',
@@ -127,54 +122,54 @@ window.LingoApp.Exam = (function () {
       before: '私は 毎日 朝ごはんを',
       after: '。',
       choices: ['食べて', 'から', '学校に', '行きます'],
-      correctIndex: 2,
-      explain: '食べて(1) から(2) 学校に(3 ★) 行きます(4).(아침밥을 먹고 나서 학교에 갑니다.)'
+      correctIndex: 1,
+      explain: '食べて(1) から(2 ★) 学校に(3) 行きます(4).(아침밥을 먹고 나서 학교에 갑니다.)'
     },
     {
       id: 'jstar-3',
       sectionId: 's1',
       before: 'この部屋は',
-      after: '。',
-      choices: ['静かで', 'とても', '住みやすい', 'です'],
+      after: 'です。',
+      choices: ['駅から', '近くて', 'とても', '便利'],
       correctIndex: 2,
-      explain: '静かで(1) とても(2) 住みやすい(3 ★) です(4).(이 방은 조용하고 매우 살기 좋습니다.)'
+      explain: '駅から(1) 近くて(2) とても(3 ★) 便利(4) です。(이 방은 역에서 가깝고 매우 편리합니다.)'
     },
     {
       id: 'jstar-4',
       sectionId: 's1',
-      before: '先週の日曜日に',
-      after: '。',
-      choices: ['図書館へ', '本を', '借りに', '行きました'],
-      correctIndex: 2,
-      explain: '図書館へ(1) 本を(2) 借りに(3 ★) 行きました(4).(지난주 일요일에 도서관에 책을 빌리러 갔습니다.)'
+      before: '駅前の 図書館へ',
+      after: 'きました。',
+      choices: ['歴史の', '本を', '借りに', '行って'],
+      correctIndex: 3,
+      explain: '歴史の(1) 本を(2) 借りに(3) 行って(4 ★) きました。(역 앞 도서관에 역사 책을 빌리러 갔다 왔습니다.)'
     },
     {
       id: 'jstar-5',
       sectionId: 's1',
-      before: '机の上に',
+      before: '教室の',
       after: '。',
-      choices: ['日本語の', '辞書が', '二冊', 'あります'],
-      correctIndex: 2,
-      explain: '日本語の(1) 辞書が(2) 二冊(3 ★) あります(4).(책상 위에 일본어 사전이 두 권 있습니다.)'
+      choices: ['机の上に', '日本語の', '辞書が', 'あります'],
+      correctIndex: 0,
+      explain: '教室の 机の上に(1 ★) 日本語の(2) 辞書が(3) あります(4).(교실 책상 위에 일본어 사전이 있습니다.)'
     },
     {
       id: 'jstar-6',
       sectionId: 's1',
       before: 'すみません、',
-      after: 'ください。',
-      choices: ['もう少し', 'ゆっくり', '話して', 'みて'],
-      correctIndex: 2,
-      explain: 'もう少し(1) ゆっくり(2) 話して(3 ★) ください(미안하지만 좀 더 천천히 말해 주세요 — 여기서는 話して(3)가 ★ 자리).'
+      after: '。',
+      choices: ['もう少し', 'ゆっくり', '話して', 'ください'],
+      correctIndex: 1,
+      explain: 'もう少し(1) ゆっくり(2 ★) 話して(3) ください(4).(죄송하지만 조금만 더 천천히 말해 주세요.)'
     },
     // N4 (s2 / s3)
     {
       id: 'jstar-7',
       sectionId: 's2',
-      before: '日本へ 来る',
-      after: '。',
-      choices: ['前に', '漢字を', '少し', '覚えました'],
+      before: '私は 毎日',
+      after: 'います。',
+      choices: ['日本語を', '勉強する', 'ように', 'して'],
       correctIndex: 2,
-      explain: '前に(1) 漢字を(2) 少し(3 ★) 覚えました(4).(일본에 오기 전에 한자를 조금 외웠습니다.)'
+      explain: '日本語を(1) 勉強する(2) ように(3 ★) して(4) います。(저는 매일 일본어를 공부하도록 노력하고 있습니다.)'
     },
     {
       id: 'jstar-8',
@@ -182,8 +177,8 @@ window.LingoApp.Exam = (function () {
       before: '雨が',
       after: 'しましょう。',
       choices: ['降って', 'いるので', '家で', 'ゲームを'],
-      correctIndex: 2,
-      explain: '降って(1) いるので(2) 家で(3 ★) ゲームを(4) しましょう.(비가 오고 있으므로 집에서 게임을 합시다.)'
+      correctIndex: 3,
+      explain: '降って(1) いるので(2) 家で(3) ゲームを(4 ★) しましょう。(비가 오고 있으므로 집에서 게임을 합시다.)'
     },
     {
       id: 'jstar-9',
@@ -191,69 +186,42 @@ window.LingoApp.Exam = (function () {
       before: '友達が くれた',
       after: '。',
       choices: ['お土産を', 'みんなで', '食べて', 'みました'],
-      correctIndex: 2,
-      explain: 'お土産を(1) みんなで(2) 食べて(3 ★) みました(4).(친구가 준 선물을 다 같이 먹어 보았습니다.)'
+      correctIndex: 0,
+      explain: 'お土産を(1 ★) みんなで(2) 食べて(3) みました(4).(친구가 준 선물을 다 같이 먹어 보았습니다.)'
     },
     {
       id: 'jstar-10',
       sectionId: 's3',
-      before: '駅まで',
+      before: '駅まで 急いで',
       after: '間に合いません。',
-      choices: ['急いで', '行か', 'ないと', '電車に'],
-      correctIndex: 2,
-      explain: '急いで(1) 行か(2) ないと(3 ★) 電車に(4) 間に合いません.(역까지 서둘러 가지 않으면 전철에 늦습니다.)'
+      choices: ['行か', 'ないと', '次の', '電車に'],
+      correctIndex: 1,
+      explain: '行か(1) ないと(2 ★) 次の(3) 電車に(4) 間に合いません。(역까지 서둘러 가지 않으면 다음 전철에 늦습니다.)'
     },
     {
       id: 'jstar-11',
       sectionId: 's3',
-      before: '来月',
+      before: '来年 大学を',
       after: 'つもりです。',
-      choices: ['京都へ', '旅行に', '行く', '予定の'],
+      choices: ['卒業したら', '東京へ', '留学に', '行く'],
       correctIndex: 2,
-      explain: '京都へ(1) 旅行に(2) 行く(3 ★) つもりです.(다음 달 교토에 여행 갈 계획입니다 — 予定의 자리: 대신 명확한 4슬롯을 씁니다!)'
+      explain: '来年 大学を 卒業したら(1) 東京へ(2) 留学に(3 ★) 行く(4) つもりです。(내년 대학을 졸업하면 도쿄로 유학 갈 계획입니다.)'
     },
     {
       id: 'jstar-12',
       sectionId: 's3',
-      before: '社長が 会議の',
+      before: '部長は 会議の',
       after: 'おっしゃいました。',
-      choices: ['時間を', '三時に', '変更すると', '優しく'],
-      correctIndex: 2,
-      explain: '時間を(1) 三時に(2) 変更すると(3 ★) おっしゃいました(사장님께서 회의 시간을 3시로 바꾼다고 말씀하셨습니다.)'
+      choices: ['時間を', '四時に', '変更', 'すると'],
+      correctIndex: 3,
+      explain: '時間を(1) 四時に(2) 変更(3) すると(4 ★) おっしゃいました。(부장님께서는 회의 시간을 4시로 변경한다고 말씀하셨습니다.)'
     }
   ];
 
-  // Ensure jstar-6 and jstar-11 have exact 4-slot order matching all 4 choices
-  JLPT_STAR_BANK[5] = {
-    id: 'jstar-6',
-    sectionId: 's1',
-    before: 'すみません、',
-    after: '。',
-    choices: ['もう少し', 'ゆっくり', '話して', 'ください'],
-    correctIndex: 2,
-    explain: 'もう少し(1) ゆっくり(2) 話して(3 ★) ください(4).(죄송하지만 조금만 더 천천히 말해 주세요.)'
-  };
-  JLPT_STAR_BANK[10] = {
-    id: 'jstar-11',
-    sectionId: 's3',
-    before: '来年',
-    after: '。',
-    choices: ['日本へ', '留学に', '行く', 'つもりです'],
-    correctIndex: 2,
-    explain: '来年 日本へ(1) 留学に(2) 行く(3 ★) つもりです(4).(내년 일본으로 유학 갈 작정입니다.)'
-  };
-  JLPT_STAR_BANK[11] = {
-    id: 'jstar-12',
-    sectionId: 's3',
-    before: '部長が 会議の',
-    after: '。',
-    choices: ['時間を', '四時に', '変えると', 'おっしゃいました'],
-    correctIndex: 2,
-    explain: '時間を(1) 四時に(2) 変えると(3 ★) おっしゃいました(4).(부장님께서 회의 시간을 4시로 바꾼다고 말씀하셨습니다.)'
-  };
-
   function makeJlptStarQ(item, rng) {
     const correctLabel = item.choices[item.correctIndex];
+    const starSlot = item.correctIndex;
+    const slotMarks = [0, 1, 2, 3].map(function (i) { return i === starSlot ? '★' : '＿＿'; }).join(' ');
     const shuffledChoices = seededShuffle(item.choices, rng).map(function (lbl, idx) {
       return {
         id: item.id + '-c' + idx,
@@ -266,8 +234,9 @@ window.LingoApp.Exam = (function () {
       part: 'reading',
       partLabel: 'Part 3 · 문법(★)·독해',
       subtype: 'jlpt_star',
+      starSlot: starSlot,
       itemId: null,
-      prompt: '＿＿ ＿＿ ★ ＿＿ 순서대로 문장을 배열할 때 ★ 자리에 들어갈 말을 고르세요.',
+      prompt: slotMarks + ' 순서대로 문장을 배열할 때 ★ 자리에 들어갈 말을 고르세요.',
       stemMain: '',
       stemReading: '',
       stemBefore: item.before,

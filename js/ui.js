@@ -3882,10 +3882,14 @@ window.LingoApp.UI = (function () {
         '<div class="exam-play-hint">재생 횟수: <strong>' + playCount + '</strong>회 · R 키로 다시 들을 수 있습니다</div>';
     } else if (q.subtype === 'jlpt_star') {
       const starChosen = picked !== null && q.choices[picked] ? q.choices[picked].label : '★';
+      const starSlot = typeof q.starSlot === 'number' ? q.starSlot : 2;
+      const slotsHtml = [0, 1, 2, 3].map(function (sIdx) {
+        return sIdx === starSlot ? '<span class="blank-slot">' + esc(starChosen) + '</span>' : '＿＿';
+      }).join(' ');
       html +=
         '<div class="exam-star-box" lang="ja">' +
           '<span>' + esc(q.stemBefore) + '</span>' +
-          ' <span class="exam-star-slots">＿＿ ＿＿ <span class="blank-slot">' + esc(starChosen) + '</span> ＿＿</span> ' +
+          ' <span class="exam-star-slots">' + slotsHtml + '</span> ' +
           '<span>' + esc(q.stemAfter) + '</span>' +
         '</div>';
     } else if (q.subtype === 'hsk3_order') {
