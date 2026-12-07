@@ -4936,6 +4936,10 @@ window.LingoApp.UI = (function () {
             '<td><span class="verb-grp-badge ' + (v.exception ? 'is-exc' : '') + '">' + v.group + '그룹' + (v.exception ? ' 예외' : '') + '</span></td>' +
             activeCols.map(function (fc) {
               const fm = v.forms[fc.key];
+              if (!fm) {
+                const emptyTip = v.note || '가능형 없음';
+                return '<td><span class="verb-cell-empty" title="' + esc(emptyTip) + '" aria-label="가능형 없음">—</span></td>';
+              }
               return '<td><button type="button" class="verb-cell-btn" data-speak="' + esc(fm.text) + '">' +
                 '<span lang="ja">' + esc(fm.text) + '</span>' +
                 '<small>' + esc(fm.reading) + '</small>' +

@@ -1710,6 +1710,10 @@ window.LingoApp.Engine = (function () {
       potential: { key: 'potential', label: '가능형 (~할 수 있다)', desc: '가능형(~할 수 있다)으로 바꾸면?' }
     };
     const formKeys = ['te', 'nai', 'ta', 'masu', 'potential'];
+    if (formFilter && FORM_META[formFilter]) {
+      const hasForm = pool.filter(function (v) { return Boolean(v.forms && v.forms[formFilter]); });
+      if (hasForm.length) pool = hasForm;
+    }
     const basePicked = [];
     while (basePicked.length < 10) {
       const batch = shuffle(pool);
@@ -1719,7 +1723,11 @@ window.LingoApp.Engine = (function () {
     }
 
     const questions = basePicked.map(function (verb, idx) {
-      const fKey = (formFilter && FORM_META[formFilter]) ? formFilter : formKeys[idx % formKeys.length];
+      let fKey = (formFilter && FORM_META[formFilter] && verb.forms && verb.forms[formFilter]) ? formFilter : formKeys[idx % formKeys.length];
+      if (!verb.forms || !verb.forms[fKey]) {
+        const avail = formKeys.filter(function (k) { return Boolean(verb.forms && verb.forms[k]); });
+        fKey = avail[idx % avail.length] || 'masu';
+      }
       const fMeta = FORM_META[fKey];
       const targetForm = verb.forms[fKey];
       const otherForms = formKeys
