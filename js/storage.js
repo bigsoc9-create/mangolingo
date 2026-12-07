@@ -183,7 +183,22 @@ window.LingoApp.Storage = (function () {
     return state;
   }
 
+  function clearAuxiliaryBrowserKeys() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.removeItem('mangolingo_onboarded_v1');
+        window.localStorage.removeItem('mangolingo_sync_nudge_until');
+      }
+    } catch (e) {}
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.removeItem('mangolingo_active_lesson_v1');
+      }
+    } catch (e) {}
+  }
+
   function clearLocalForSignOut() {
+    clearAuxiliaryBrowserKeys();
     state = defaultState();
     state.updatedAt = 0;
     writeRaw(JSON.stringify(state));
@@ -662,6 +677,7 @@ window.LingoApp.Storage = (function () {
   }
 
   function resetAll() {
+    clearAuxiliaryBrowserKeys();
     state = defaultState();
     state.settings.resetAt = Date.now();
     save({ forceOverwrite: true });
