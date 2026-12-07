@@ -73,8 +73,8 @@ window.LingoApp.DIALOGUES = {
         { speaker: 'B', role: '수진', target: '有时间！上午我在家看书，下午没事。', reading: 'Yǒu shíjiān! Shàngwǔ wǒ zài jiā kàn shū, xiàwǔ méi shì.', ko: '시간 있어! 오전엔 집에서 책 읽고 오후엔 별일 없어.' },
         { speaker: 'A', role: '샤오밍', target: '那我们下午两点去看电影，好吗？', reading: 'Nà wǒmen xiàwǔ liǎng diǎn qù kàn diànyǐng, hǎo ma?', ko: '그럼 우리 오후 2시에 영화 보러 갈까?' },
         { speaker: 'B', role: '수진', target: '好啊！我们在哪儿见面？', reading: 'Hǎo a! Wǒmen zài nǎr jiànmiàn?', ko: '좋아! 우리 어디서 만날까?' },
-        { speaker: 'A', role: '샤오밍', target: '一点半在学校门口见面吧。', reading: 'Yìdiǎn bàn zài xuéxiào ménkǒu jiànmiàn ba.', ko: '1시 반에 학교 정문에서 만나자.' },
-        { speaker: 'B', role: '수진', target: '没问题，明天一点半见！', reading: 'Méi wèntí, míngtiān yìdiǎn bàn jiàn!', ko: '문제없어, 내일 1시 반에 봐!' }
+        { speaker: 'A', role: '샤오밍', target: '一点半在学校门口见面吧。', reading: 'Yī diǎn bàn zài xuéxiào ménkǒu jiànmiàn ba.', ko: '1시 반에 학교 정문에서 만나자.' },
+        { speaker: 'B', role: '수진', target: '没问题，明天一点半见！', reading: 'Méi wèntí, míngtiān yī diǎn bàn jiàn!', ko: '문제없어, 내일 1시 반에 봐!' }
       ],
       quiz: [
         {
