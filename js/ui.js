@@ -4484,9 +4484,10 @@ window.LingoApp.UI = (function () {
                 '</button>' +
                 '<button type="button" class="hanja-lang-btn ' + (isJa ? 'focus-lang' : '') + '" data-hbspeak="' + esc(it.ja) + '" data-hblang="ja">' +
                   '<small>日</small>' +
-                  '<div><strong lang="ja">' + esc(it.ja) + '</strong><span>' + esc(it.jaReading) + '</span></div>' +
+                  '<div><strong lang="ja">' + esc(it.ja) + '</strong><span lang="ja">' + esc(it.jaReading) + '</span></div>' +
                 '</button>' +
               '</div>' +
+              (it.note ? '<p class="side-subtext" style="margin:8px 0 0;font-size:12px">' + esc(it.note) + '</p>' : '') +
             '</div>';
           }).join('') +
         '</div>';
