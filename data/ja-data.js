@@ -443,7 +443,7 @@ window.LingoApp.COURSES.ja = {
           ko: '안녕하세요, 저는 한국인입니다.',
           koTokens: ['안녕하세요', '저는', '한국인', '입니다'],
           blank: {
-            before: 'わたし',
+            before: 'こんにちは、わたし',
             after: '韓国人です。',
             answer: 'は',
             answerReading: 'wa',
@@ -487,7 +487,7 @@ window.LingoApp.COURSES.ja = {
           ko: '처음 뵙겠습니다, 제 이름은 민준입니다.',
           koTokens: ['처음 뵙겠습니다', '제', '이름은', '민준', '입니다'],
           blank: {
-            before: 'わたしの',
+            before: 'はじめまして、わたしの',
             after: 'はミンジュンです。',
             answer: '名前',
             answerReading: 'なまえ',
@@ -529,7 +529,7 @@ window.LingoApp.COURSES.ja = {
           romaji: 'sumimasen onamae wa nan desu ka',
           tokens: ['すみません', 'お名前', 'は', '何', 'です', 'か'],
           ko: '실례합니다, 성함이 어떻게 되세요?',
-          koTokens: ['실례합니다', '성함이', '무엇', '인가요'],
+          koTokens: ['실례합니다', '성함이', '어떻게', '되세요'],
           blank: {
             before: '',
             after: '、お名前は何ですか。',
@@ -1291,7 +1291,7 @@ window.LingoApp.COURSES.ja = {
           romaji: 'yasui pasokon wo kaitai desu',
           tokens: ['安い', 'パソコン', 'を', '買いたい', 'です'],
           ko: '저렴한 컴퓨터(PC)를 사고 싶습니다.',
-          koTokens: ['저렴한', '컴퓨터를', '사고 싶습니다'],
+          koTokens: ['저렴한', '컴퓨터(PC)를', '사고 싶습니다'],
           blank: {
             before: '',
             after: 'パソコンを買いたいです。',
@@ -1877,7 +1877,7 @@ window.LingoApp.COURSES.ja = {
           romaji: 'moshi ashita haretara yama ni noborimashou',
           tokens: ['もし', '明日', '晴れたら', '山に', '登りましょう'],
           ko: '만약 내일 날씨가 맑으면 산에 오릅시다.',
-          koTokens: ['만약', '내일', '맑으면', '산에', '오릅시다'],
+          koTokens: ['만약', '내일', '날씨가', '맑으면', '산에', '오릅시다'],
           blank: {
             before: '',
             after: '明日晴れたら、山に登りましょう。',
@@ -1921,7 +1921,7 @@ window.LingoApp.COURSES.ja = {
           romaji: 'konshuumatsu no yotei wa mou kimemashita ka',
           tokens: ['今週末の', '予定', 'は', 'もう', '決めましたか'],
           ko: '이번 주말 일정은 이미 정했습니까?',
-          koTokens: ['이번 주말의', '일정은', '이미', '정했습니까'],
+          koTokens: ['이번 주말', '일정은', '이미', '정했습니까'],
           blank: {
             before: '今週末の',
             after: 'はもう決めましたか。',
@@ -2109,7 +2109,7 @@ window.LingoApp.COURSES.ja = {
           romaji: 'watashi wa tomodachi kara tegami wo moraimashita',
           tokens: ['わたしは', '友達から', '手紙を', 'もらいました'],
           ko: '저는 친구에게서 편지를 받았습니다.',
-          koTokens: ['저는', '친구하고서', '편지를', '받았습니다'],
+          koTokens: ['저는', '친구에게서', '편지를', '받았습니다'],
           blank: {
             before: 'わたしは友達から手紙を',
             after: '。',

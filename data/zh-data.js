@@ -385,7 +385,7 @@ window.LingoApp.COURSES.zh = {
           ko: '안녕하세요, 저는 한국인입니다.',
           koTokens: ['안녕하세요', '저는', '한국인', '입니다'],
           blank: {
-            before: '我',
+            before: '你好，我',
             after: '韩国人。',
             answer: '是',
             answerReading: 'shì',
@@ -469,9 +469,9 @@ window.LingoApp.COURSES.zh = {
           target: '我不是老师，我是学生。',
           reading: 'Wǒ bú shì lǎoshī, wǒ shì xuésheng.',
           romaji: 'wo bu shi laoshi wo shi xuesheng',
-          tokens: ['我', '不是', '老师', '是', '学生'],
+          tokens: ['我', '不是', '老师', '我', '是', '学生'],
           ko: '저는 선생님이 아니라 학생입니다.',
-          koTokens: ['저는', '선생님이', '아니고', '학생', '입니다'],
+          koTokens: ['저는', '선생님이', '아니라', '학생', '입니다'],
           blank: {
             before: '我',
             after: '老师，我是学生。',
@@ -704,7 +704,7 @@ window.LingoApp.COURSES.zh = {
           target: '我不吃米饭，我想吃面条。',
           reading: 'Wǒ bù chī mǐfàn, wǒ xiǎng chī miàntiáo.',
           romaji: 'wo bu chi mifan wo xiang chi miantiao',
-          tokens: ['我', '不', '吃', '米饭', '想', '面条'],
+          tokens: ['我', '不', '吃', '米饭', '我', '想', '吃', '面条'],
           ko: '저는 쌀밥을 안 먹고 면을 먹고 싶어요.',
           koTokens: ['저는', '쌀밥을', '안 먹고', '면을', '먹고 싶어요'],
           blank: {
@@ -748,7 +748,7 @@ window.LingoApp.COURSES.zh = {
           target: '你喜欢喝茶还是喝水？',
           reading: 'Nǐ xǐhuan hē chá háishi hē shuǐ?',
           romaji: 'ni xihuan he cha haishi he shui',
-          tokens: ['你', '喜欢', '喝', '茶', '还是', '水'],
+          tokens: ['你', '喜欢', '喝', '茶', '还是', '喝', '水'],
           ko: '차 마시는 걸 좋아해요, 아니면 물이요?',
           koTokens: ['차', '마시는 걸', '좋아해요', '아니면', '물이요'],
           blank: {
@@ -850,12 +850,12 @@ window.LingoApp.COURSES.zh = {
           target: '现在几点？现在九点。',
           reading: 'Xiànzài jǐ diǎn? Xiànzài jiǔ diǎn.',
           romaji: 'xianzai ji dian xianzai jiu dian',
-          tokens: ['现在', '几', '点', '九'],
+          tokens: ['现在', '几', '点', '现在', '九', '点'],
           ko: '지금 몇 시인가요? 지금 9시입니다.',
-          koTokens: ['지금', '몇 시', '인가요', '9시', '입니다'],
+          koTokens: ['지금', '몇 시', '인가요', '지금', '9시', '입니다'],
           blank: {
             before: '现在',
-            after: '点？',
+            after: '点？现在九点。',
             answer: '几',
             answerReading: 'jǐ',
             distractors: [
@@ -1173,7 +1173,7 @@ window.LingoApp.COURSES.zh = {
           romaji: 'zhe shuang xie wushi kuai qian',
           tokens: ['这双', '鞋', '五十', '块', '钱'],
           ko: '이 신발 한 켤레는 50위안입니다.',
-          koTokens: ['이', '신발은', '50', '위안', '입니다'],
+          koTokens: ['이', '신발', '한 켤레는', '50', '위안', '입니다'],
           blank: {
             before: '这双鞋五十',
             after: '钱。',
@@ -1448,7 +1448,7 @@ window.LingoApp.COURSES.zh = {
           target: '你坐公共汽车还是坐地铁？',
           reading: 'Nǐ zuò gōnggòng qìchē háishi zuò dìtiě?',
           romaji: 'ni zuo gonggong qiche haishi zuo ditie',
-          tokens: ['你', '坐', '公共汽车', '还是', '地铁'],
+          tokens: ['你', '坐', '公共汽车', '还是', '坐', '地铁'],
           ko: '버스 타고 가요, 아니면 지하철 타고 가요?',
           koTokens: ['버스', '타고 가요', '아니면', '지하철', '타고 가요'],
           blank: {
@@ -1592,12 +1592,12 @@ window.LingoApp.COURSES.zh = {
           target: '我最喜欢吃西瓜，因为夏天很热。',
           reading: 'Wǒ zuì xǐhuan chī xīguā, yīnwèi xiàtiān hěn rè.',
           romaji: 'wo zui xihuan chi xigua yinwei xiatian hen re',
-          tokens: ['我', '最', '喜欢', '吃', '西瓜', '夏天', '很热'],
+          tokens: ['我', '最', '喜欢', '吃', '西瓜', '因为', '夏天', '很热'],
           ko: '저는 여름이 매우 덥기 때문에 수박을 가장 좋아해요.',
           koTokens: ['저는', '여름이', '매우 덥기 때문에', '수박을', '가장 좋아해요'],
           blank: {
             before: '我',
-            after: '喜欢吃西瓜。',
+            after: '喜欢吃西瓜，因为夏天很热。',
             answer: '最',
             answerReading: 'zuì',
             distractors: [

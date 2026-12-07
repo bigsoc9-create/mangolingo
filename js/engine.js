@@ -389,17 +389,30 @@ window.LingoApp.Engine = (function () {
     let distractorTokens = [];
 
     if (isKoToTarget) {
-      distractorTokens = pickRandom(unitVocab, 6, function (v) {
+      const seenTarget = {};
+      distractorTokens = pickRandom(unitVocab, unitVocab.length, function (v) {
         return answerTokens.indexOf(v.text) !== -1;
       })
-        .slice(0, 3)
-        .map(function (v) { return v.text; });
+        .map(function (v) { return v.text; })
+        .filter(function (txt) {
+          if (seenTarget[txt]) return false;
+          seenTarget[txt] = true;
+          return true;
+        })
+        .slice(0, 3);
     } else {
-      distractorTokens = pickRandom(unitVocab, 6, function (v) {
-        return answerTokens.indexOf(v.ko) !== -1;
+      const seenKo = {};
+      distractorTokens = pickRandom(unitVocab, unitVocab.length, function (v) {
+        const shortKo = v.ko.split(' / ')[0];
+        return answerTokens.indexOf(shortKo) !== -1 || answerTokens.indexOf(v.ko) !== -1;
       })
-        .slice(0, 2)
-        .map(function (v) { return v.ko.split(' / ')[0]; });
+        .map(function (v) { return v.ko.split(' / ')[0]; })
+        .filter(function (txt) {
+          if (seenKo[txt]) return false;
+          seenKo[txt] = true;
+          return true;
+        })
+        .slice(0, 2);
     }
 
     const allVocab = courseId ? getAllVocab(courseId) : unitVocab;
