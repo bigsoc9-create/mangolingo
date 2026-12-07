@@ -104,7 +104,11 @@ window.LingoApp = window.LingoApp || {};
           UI.showToast('다른 기기의 학습 기록을 불러왔습니다.');
         }
         if (!busy) {
-          UI.renderAll();
+          if (evt && (evt.type === 'syncing' || evt.type === 'synced') && typeof UI.renderSyncStatus === 'function') {
+            UI.renderSyncStatus();
+          } else {
+            UI.renderAll();
+          }
         }
       });
     }

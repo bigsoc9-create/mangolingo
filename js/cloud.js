@@ -16,6 +16,7 @@ window.LingoApp.Cloud = (function () {
   let hasDirtyPending = false;
   let lastAppliedRemoteAt = 0;
   let lastPushedDigest = '';
+  let lastAppliedRemoteDigest = '';
   let initialized = false;
 
   function clone(obj) {
@@ -72,10 +73,7 @@ window.LingoApp.Cloud = (function () {
       },
       stats: {
         totalXp: Number(rawStats.totalXp || 0),
-        streak: Number(rawStats.streak || 0),
         lastStudyDate: rawStats.lastStudyDate || null,
-        dailyXp: Number(rawStats.dailyXp || 0),
-        dailyDate: rawStats.dailyDate || null,
         lessonsCompleted: Number(rawStats.lessonsCompleted || 0),
         history: rawStats.history || {}
       },
@@ -329,9 +327,11 @@ window.LingoApp.Cloud = (function () {
       streak = bStats.streak || 0;
     }
 
-    const dailyDate = nStats.dailyDate || aStats.dailyDate || bStats.dailyDate || null;
+    const aDaily = aStats.dailyDate || '';
+    const bDaily = bStats.dailyDate || '';
+    const dailyDate = aDaily >= bDaily ? (aDaily || null) : (bDaily || null);
     const dailyXp = dailyDate
-      ? Math.max(mergedHistory[dailyDate] || 0, nStats.dailyXp || 0)
+      ? Math.max(mergedHistory[dailyDate] || 0, (dailyDate === aStats.dailyDate ? (aStats.dailyXp || 0) : 0), (dailyDate === bStats.dailyDate ? (bStats.dailyXp || 0) : 0))
       : (nStats.dailyXp || 0);
 
     const aProg = a.progress || {};
@@ -411,6 +411,7 @@ window.LingoApp.Cloud = (function () {
         .then(function () {
           lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, s.updatedAt || 0);
           lastPushedDigest = pushedDigest;
+          lastAppliedRemoteDigest = pushedDigest;
           lastSyncAt = Date.now();
           setStatus('synced');
           notify({ type: 'synced' });
@@ -450,6 +451,7 @@ window.LingoApp.Cloud = (function () {
       .then(function (payload) {
         lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, (payload && payload.updatedAt) || 0);
         lastPushedDigest = stateDigest(writtenState);
+        lastAppliedRemoteDigest = lastPushedDigest;
         const currentLocal = Storage.getState();
         const postMerged = mergeStates(currentLocal, writtenState);
         postMerged.updatedAt = Math.max(postMerged.updatedAt || 0, writtenState.updatedAt || 0);
@@ -500,10 +502,16 @@ window.LingoApp.Cloud = (function () {
       if (!data || !data.state) return;
 
       const remoteUpdatedAt = data.updatedAt || (data.state && data.state.updatedAt) || 0;
+      const remoteDigest = stateDigest(data.state);
+      if (remoteDigest && (remoteDigest === lastAppliedRemoteDigest || remoteDigest === lastPushedDigest)) {
+        lastAppliedRemoteAt = Math.max(lastAppliedRemoteAt, remoteUpdatedAt);
+        return;
+      }
+      lastAppliedRemoteDigest = remoteDigest;
+
       const localState = Storage.getState();
       const merged = mergeStates(localState, data.state);
       const localDigest = stateDigest(localState);
-      const remoteDigest = stateDigest(data.state);
       const mergedDigest = stateDigest(merged);
 
       if (mergedDigest === localDigest && mergedDigest === remoteDigest) {
@@ -547,6 +555,7 @@ window.LingoApp.Cloud = (function () {
           const localDigest = stateDigest(localState);
           const remoteDigest = stateDigest(remoteState);
           const mergedDigest = stateDigest(merged);
+          lastAppliedRemoteDigest = remoteDigest;
 
           if (mergedDigest !== localDigest) {
             Storage.replaceState(merged, { silent: true });
@@ -621,6 +630,7 @@ window.LingoApp.Cloud = (function () {
           currentUser = null;
           lastAppliedRemoteAt = 0;
           lastPushedDigest = '';
+          lastAppliedRemoteDigest = '';
           setStatus('idle');
           notify({ type: 'auth_out' });
         }
@@ -699,6 +709,7 @@ window.LingoApp.Cloud = (function () {
       }
       hasDirtyPending = false;
       lastPushedDigest = '';
+      lastAppliedRemoteDigest = '';
       setStoredOwnerUid('');
       return auth.signOut().then(function () {
         if (Storage.clearLocalForSignOut) {

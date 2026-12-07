@@ -5336,8 +5336,20 @@ window.LingoApp.UI = (function () {
     }
   }
 
+  function renderSyncStatus() {
+    renderHeaderAndNav();
+    renderRightPanel();
+    const badge = document.querySelector('#main-view .sync-badge');
+    if (badge && Cloud) {
+      const syncStatus = Cloud.getSyncStatus();
+      badge.className = 'sync-badge ' + syncStatus;
+      badge.innerHTML = '<span class="sync-dot ' + esc(syncStatus) + '"></span>' + esc(getSyncStatusText(syncStatus));
+    }
+  }
+
   return {
     renderAll: renderAll,
+    renderSyncStatus: renderSyncStatus,
     navigateToTab: navigateToTab,
     startLesson: startLesson,
     startNextRecommendedLesson: startNextRecommendedLesson,
