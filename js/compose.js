@@ -700,17 +700,16 @@ window.LingoApp.Compose = (function () {
 
   function hasZhNegation(str, latinMode) {
     if (latinMode) {
-      const clean = normPinyin(String(str || '').replace(/\b(bu\s*keqi|bu\s*yong\s*xie)\b/gi, ''))
-        .replace(/[^a-z\s]/g, '');
       const spaced = String(str || '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .replace(/[1-5]/g, '')
-        .replace(/\b(bu\s*keqi|bu\s*yong\s*xie)\b/g, '');
+        .replace(/\b(bu\s*cuo|bu\s*hao\s*yisi|dui\s*bu\s*qi|cha\s*bu\s*duo|mei\s*guan\s*xi|bie\s*ren|bie\s*de|bu\s*ke\s*qi|bu\s*yong\s*xie|liao\s*bu\s*qi)\b/g, ' ');
       return /\b(bu|bushi|buyao|buxiang|buneng|buhui|mei|meiyou|bie)\b/.test(spaced);
     }
-    const s = toSimplifiedZh(str).replace(/不客气|不用谢/g, '');
+    const s = toSimplifiedZh(str)
+      .replace(/不错|不好意思|对不起|差不多|没关系|别人|别的|不客气|不用谢|了不起/g, '');
     return /[不没别]/.test(s);
   }
 
@@ -720,12 +719,13 @@ window.LingoApp.Compose = (function () {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
-        .replace(/kamo\s*shire(nai|masen)/g, '');
+        .replace(/kamo\s*shire(nai|masen)/g, ' ')
+        .replace(/\b(sumimasen|suimasen|sukunai|abunai|tarinai|kitanai|tsumaranai|tumaranai)\b/g, ' ');
       return /\b(nai|masen|nakatta|ja\s*arimasen|dewa\s*arimasen)\b/.test(spaced) ||
         /(masen|arimasen|nakatta)\b/.test(spaced);
     }
     const hira = kataToHira(str)
-      .replace(/かもしれ(ない|ません)/g, '');
+      .replace(/すみません|すいません|少ない|すくない|危ない|あぶない|足りない|たりない|汚い|きたない|つまらない|かもしれない|かもしれません/g, '');
     return /(ない|ません|なかった|ませんでした|じゃありません|ではありません)/.test(hira);
   }
 
