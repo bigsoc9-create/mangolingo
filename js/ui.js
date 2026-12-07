@@ -652,6 +652,13 @@ window.LingoApp.UI = (function () {
       firstTryCorrect: runner.firstTryCorrect,
       combo: runner.combo,
       maxCombo: runner.maxCombo,
+      checked: Boolean(runner.checked),
+      lastCorrect: Boolean(runner.lastCorrect),
+      feedbackNote: runner.feedbackNote || '',
+      selectedIdx: typeof runner.selectedIdx === 'number' ? runner.selectedIdx : null,
+      typingValue: runner.typingValue || '',
+      selectedTiles: Array.isArray(runner.selectedTiles) ? runner.selectedTiles.slice() : [],
+      matchedPairIds: runner.matchedPairIds ? Object.assign({}, runner.matchedPairIds) : {},
       savedAt: Date.now()
     }));
   }
@@ -693,16 +700,17 @@ window.LingoApp.UI = (function () {
       firstTryCorrect: Number(snap.firstTryCorrect || 0),
       combo: Number(snap.combo || 0),
       maxCombo: Number(snap.maxCombo || 0),
-      checked: false,
-      lastCorrect: false,
+      checked: Boolean(snap.checked),
+      lastCorrect: Boolean(snap.lastCorrect),
+      feedbackNote: snap.feedbackNote || '',
       finished: false,
-      selectedIdx: null,
-      selectedTiles: [],
+      selectedIdx: typeof snap.selectedIdx === 'number' ? snap.selectedIdx : null,
+      selectedTiles: Array.isArray(snap.selectedTiles) ? snap.selectedTiles.slice() : [],
       matchSelectedLeft: null,
       matchSelectedRight: null,
-      matchedPairIds: {},
+      matchedPairIds: (snap.matchedPairIds && typeof snap.matchedPairIds === 'object') ? Object.assign({}, snap.matchedPairIds) : {},
       matchErrors: 0,
-      typingValue: '',
+      typingValue: snap.typingValue || '',
       showListenText: false
     };
     document.getElementById('confetti-layer').innerHTML = '';
@@ -3268,6 +3276,7 @@ window.LingoApp.UI = (function () {
           if (!runner.inRetryPhase) runner.firstTryCorrect += 1;
           runner.combo += 1;
           runner.maxCombo = Math.max(runner.maxCombo, runner.combo);
+          saveLessonSession();
         }
         renderLessonStep();
       } else {
