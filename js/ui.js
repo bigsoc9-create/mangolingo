@@ -1853,7 +1853,7 @@ window.LingoApp.UI = (function () {
           '<div class="compose-feedback-actions">' +
             (!composeResult.passed
               ? '<button type="button" class="btn-secondary" id="compose-retry-btn">다시 고쳐 쓰기</button>' +
-                (composeResult.status === 'close' && composeInput.trim()
+                (canSelfPassCompose(composeResult, composeInput)
                   ? '<button type="button" class="btn-secondary" id="compose-self-pass-btn">내 표현 정답 인정</button>'
                   : '')
               : '<button type="button" class="btn-secondary" id="compose-retry-btn">다시 써보기</button>') +
@@ -2094,6 +2094,7 @@ window.LingoApp.UI = (function () {
     const selfPassBtn = document.getElementById('compose-self-pass-btn');
     if (selfPassBtn) {
       selfPassBtn.addEventListener('click', function () {
+        if (!canSelfPassCompose(composeResult, composeInput)) return;
         const cid = Storage.getState().activeCourse;
         const passRes = Object.assign({}, composeResult || {}, {
           passed: true,
@@ -2113,6 +2114,15 @@ window.LingoApp.UI = (function () {
 
     const nextAfterBtn = document.getElementById('compose-next-after-btn');
     if (nextAfterBtn) nextAfterBtn.addEventListener('click', function () { stepComposeItem(filtered, currentIdx + 1); });
+  }
+
+  function canSelfPassCompose(res, rawInput) {
+    if (!res || res.passed || res.status !== 'close' || res.toneMismatch || res.revealed) return false;
+    if (!String(rawInput || '').trim()) return false;
+    const diff = Array.isArray(res.tokenDiff) ? res.tokenDiff : [];
+    if (!diff.length || !diff[0].matched) return false;
+    const matchedCount = diff.filter(function (d) { return d.matched; }).length;
+    return (matchedCount / diff.length) >= 0.75;
   }
 
   // ==================== PRACTICE TAB ====================
