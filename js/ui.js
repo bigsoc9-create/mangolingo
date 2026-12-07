@@ -3141,6 +3141,14 @@ window.LingoApp.UI = (function () {
 
     body.innerHTML = html;
     wireQuestionEvents(q);
+    if (runner.checked) {
+      const gradedChoice = body.querySelector('.choice-card.wrong, .choice-card.correct');
+      if (gradedChoice && typeof gradedChoice.scrollIntoView === 'function') {
+        const doScroll = function () { gradedChoice.scrollIntoView({ block: 'nearest' }); };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(doScroll);
+        else doScroll();
+      }
+    }
 
     // Auto-speak on fresh listening/prompt/intro questions
     if (!runner.checked && !runner._spokenKey) {

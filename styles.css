@@ -3547,7 +3547,8 @@ body.dark .vocab-unit-card {
     gap: 10px;
   }
   .lesson-body {
-    padding: 18px 16px 112px;
+    padding: 18px 16px 156px;
+    scroll-padding-bottom: 140px;
     -webkit-overflow-scrolling: touch;
   }
   .lesson-footer {
