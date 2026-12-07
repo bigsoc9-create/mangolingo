@@ -2635,10 +2635,9 @@ window.LingoApp.UI = (function () {
         '<div class="option-row"><div><div>모든 레슨 열기</div><small style="color:var(--text-muted);font-weight:500">순차 잠금을 해제해 모든 급수·단원을 자유롭게 엽니다</small></div><button class="switch ' + (s.settings.unlockAll ? 'on' : '') + '" data-pset="unlockAll" aria-label="모든 레슨 열기" aria-pressed="' + String(Boolean(s.settings.unlockAll)) + '"></button></div>' +
       '</div>' +
       '<div class="profile-section-card">' +
-        '<h3 style="margin:0 0 12px">데이터 백업 및 초기화</h3>' +
+        '<h3 style="margin:0 0 8px">학습 기록 초기화</h3>' +
+        '<p class="side-subtext" style="margin:0 0 12px">모든 레슨 완료 기록, 단어 숙련도, 작문 및 모의시험 기록을 처음 상태로 되돌립니다.</p>' +
         '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-          '<button class="btn-secondary" id="export-json-btn">백업 파일 내보내기 (JSON)</button>' +
-          '<label class="btn-secondary" style="display:inline-flex;align-items:center;cursor:pointer">백업 불러오기<input type="file" id="import-json-input" accept="application/json" style="display:none"></label>' +
           '<button class="btn-secondary" id="reset-data-btn" style="color:var(--wrong)">학습 기록 초기화</button>' +
         '</div>' +
       '</div>';
@@ -2688,37 +2687,10 @@ window.LingoApp.UI = (function () {
       });
     });
 
-    document.getElementById('export-json-btn').addEventListener('click', function () {
-      const blob = new Blob([Storage.exportJSON()], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'mangolingo-backup.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('백업 JSON 파일을 저장했습니다.');
-    });
-
-    document.getElementById('import-json-input').addEventListener('change', function (e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function () {
-        try {
-          Storage.importJSON(String(reader.result));
-          renderAll();
-          showToast('백업 데이터를 성공적으로 불러왔습니다!');
-        } catch (err) {
-          showToast('올바른 백업 JSON 파일이 아닙니다.');
-        }
-      };
-      reader.readAsText(file);
-    });
-
     document.getElementById('reset-data-btn').addEventListener('click', function () {
       openConfirmDialog({
         title: '학습 기록 초기화',
-        message: '모든 레슨 완료 기록, 단어 숙련도, 작문 및 모의시험 기록이 영구적으로 삭제됩니다. 백업을 먼저 내려받는 것을 권장합니다.',
+        message: '모든 레슨 완료 기록, 단어 숙련도, 작문 및 모의시험 기록이 영구적으로 삭제되며 되돌릴 수 없습니다.',
         confirmLabel: '영구 초기화',
         cancelLabel: '취소',
         danger: true,
