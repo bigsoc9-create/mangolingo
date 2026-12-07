@@ -232,6 +232,7 @@ window.LingoApp.UI = (function () {
       closeBtn.onclick = null;
       modal.onclick = null;
       typeInput.oninput = null;
+      typeInput.onkeydown = null;
       closeAccessibleDialog(modal);
       if (runConfirm && opts && typeof opts.onConfirm === 'function') {
         opts.onConfirm();
@@ -240,6 +241,13 @@ window.LingoApp.UI = (function () {
 
     typeInput.oninput = function () {
       if (requireText) okBtn.disabled = typeInput.value.trim() !== requireText;
+    };
+    typeInput.onkeydown = function (e) {
+      if (e.key === 'Enter') {
+        if (e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        if (!okBtn.disabled) okBtn.click();
+      }
     };
     okBtn.onclick = function () {
       if (requireText && typeInput.value.trim() !== requireText) return;
