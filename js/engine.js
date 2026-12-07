@@ -1692,6 +1692,98 @@ window.LingoApp.Engine = (function () {
     };
   }
 
+  function buildVerbTrapDistractors(verb, fKey) {
+    const dict = String(verb.dict || '');
+    const reading = String(verb.reading || '');
+    const stemT = dict.slice(0, -1);
+    const stemR = reading.slice(0, -1);
+    const endC = dict.slice(-1);
+    const targetText = (verb.forms && verb.forms[fKey] && verb.forms[fKey].text) || '';
+    const rawTraps = [];
+
+    if (verb.group === 1) {
+      if (fKey === 'te' || fKey === 'ta') {
+        const suffixT = fKey === 'te' ? 'て' : 'た';
+        const suffixD = fKey === 'te' ? 'で' : 'だ';
+        if (dict === '行く') {
+          rawTraps.push({ text: '行い' + suffixT, reading: 'いい' + suffixT });
+          rawTraps.push({ text: '行' + suffixT, reading: 'い' + suffixT });
+        } else if (verb.exception) {
+          rawTraps.push({ text: stemT + suffixT, reading: stemR + suffixT });
+          rawTraps.push({ text: stemT + 'い' + suffixT, reading: stemR + 'い' + suffixT });
+        } else if (endC === 'く' || endC === 'ぐ' || endC === 'す') {
+          rawTraps.push({ text: stemT + 'っ' + suffixT, reading: stemR + 'っ' + suffixT });
+          rawTraps.push({ text: stemT + 'ん' + suffixD, reading: stemR + 'ん' + suffixD });
+        } else if (endC === 'む' || endC === 'ぶ' || endC === 'ぬ') {
+          rawTraps.push({ text: stemT + 'い' + suffixD, reading: stemR + 'い' + suffixD });
+          rawTraps.push({ text: stemT + 'っ' + suffixT, reading: stemR + 'っ' + suffixT });
+        } else {
+          rawTraps.push({ text: stemT + 'い' + suffixT, reading: stemR + 'い' + suffixT });
+          rawTraps.push({ text: stemT + suffixT, reading: stemR + suffixT });
+          rawTraps.push({ text: stemT + 'ん' + suffixD, reading: stemR + 'ん' + suffixD });
+        }
+      } else if (fKey === 'nai') {
+        if (verb.exception) {
+          rawTraps.push({ text: stemT + 'ない', reading: stemR + 'ない' });
+          rawTraps.push({ text: dict + 'ない', reading: reading + 'ない' });
+        } else if (endC === 'う') {
+          rawTraps.push({ text: stemT + 'あない', reading: stemR + 'あない' });
+          rawTraps.push({ text: stemT + 'ない', reading: stemR + 'ない' });
+        } else {
+          rawTraps.push({ text: stemT + 'ない', reading: stemR + 'ない' });
+          rawTraps.push({ text: dict + 'ない', reading: reading + 'ない' });
+        }
+      } else if (fKey === 'masu') {
+        rawTraps.push({ text: stemT + 'ます', reading: stemR + 'ます' });
+        rawTraps.push({ text: dict + 'ます', reading: reading + 'ます' });
+      } else if (fKey === 'potential') {
+        rawTraps.push({ text: stemT + 'られる', reading: stemR + 'られる' });
+        rawTraps.push({ text: dict + 'られる', reading: reading + 'られる' });
+      }
+    } else if (verb.group === 2) {
+      if (fKey === 'te') {
+        rawTraps.push({ text: stemT + 'って', reading: stemR + 'って' });
+        rawTraps.push({ text: stemT + 'んで', reading: stemR + 'んで' });
+      } else if (fKey === 'ta') {
+        rawTraps.push({ text: stemT + 'った', reading: stemR + 'った' });
+        rawTraps.push({ text: stemT + 'んだ', reading: stemR + 'んだ' });
+      } else if (fKey === 'nai') {
+        rawTraps.push({ text: stemT + 'らない', reading: stemR + 'らない' });
+        rawTraps.push({ text: dict + 'ない', reading: reading + 'ない' });
+      } else if (fKey === 'masu') {
+        rawTraps.push({ text: stemT + 'ります', reading: stemR + 'ります' });
+        rawTraps.push({ text: dict + 'ます', reading: reading + 'ます' });
+      } else if (fKey === 'potential') {
+        rawTraps.push({ text: stemT + 'れる', reading: stemR + 'れる' });
+        rawTraps.push({ text: stemT + 'える', reading: stemR + 'える' });
+      }
+    } else {
+      if (dict === '来る') {
+        if (fKey === 'te') rawTraps.push({ text: '来って', reading: 'くって' }, { text: '来いて', reading: 'こいて' });
+        else if (fKey === 'ta') rawTraps.push({ text: '来った', reading: 'くった' }, { text: '来いた', reading: 'きいた' });
+        else if (fKey === 'nai') rawTraps.push({ text: '来らない', reading: 'くらない' }, { text: 'きない', reading: 'きない' });
+        else if (fKey === 'masu') rawTraps.push({ text: '来ります', reading: 'くります' }, { text: 'こます', reading: 'こます' });
+        else if (fKey === 'potential') rawTraps.push({ text: '来れる', reading: 'きれる' }, { text: '来える', reading: 'くえる' });
+      } else {
+        const suT = dict.slice(0, -2);
+        const suR = reading.slice(0, -2);
+        if (fKey === 'te') rawTraps.push({ text: suT + 'すって', reading: suR + 'すって' }, { text: suT + 'しって', reading: suR + 'しって' });
+        else if (fKey === 'ta') rawTraps.push({ text: suT + 'すった', reading: suR + 'すった' }, { text: suT + 'しった', reading: suR + 'しった' });
+        else if (fKey === 'nai') rawTraps.push({ text: suT + 'さない', reading: suR + 'さない' }, { text: suT + 'すない', reading: suR + 'すない' });
+        else if (fKey === 'masu') rawTraps.push({ text: suT + 'すます', reading: suR + 'すます' }, { text: suT + 'しります', reading: suR + 'しります' });
+        else if (fKey === 'potential') rawTraps.push({ text: suT + 'しられる', reading: suR + 'しられる' }, { text: suT + 'すれる', reading: suR + 'すれる' });
+      }
+    }
+
+    const seen = {};
+    seen[targetText] = true;
+    return rawTraps.filter(function (t) {
+      if (!t || !t.text || seen[t.text]) return false;
+      seen[t.text] = true;
+      return true;
+    });
+  }
+
   function generateVerbConjugationDrill(formFilter, groupFilter) {
     const allVerbs = window.LingoApp.JA_VERBS || [];
     let pool = allVerbs.slice();
@@ -1730,15 +1822,26 @@ window.LingoApp.Engine = (function () {
       }
       const fMeta = FORM_META[fKey];
       const targetForm = verb.forms[fKey];
-      const otherForms = formKeys
-        .filter(function (k) { return k !== fKey; })
-        .map(function (k) { return verb.forms[k]; })
-        .filter(function (f) { return f && f.text !== targetForm.text; });
+      const traps = buildVerbTrapDistractors(verb, fKey);
+      const otherForms = shuffle(
+        formKeys
+          .filter(function (k) { return k !== fKey; })
+          .map(function (k) { return verb.forms[k]; })
+          .filter(function (f) { return f && f.text !== targetForm.text; })
+      );
 
       const distractors = [];
-      otherForms.forEach(function (f) {
-        if (!distractors.some(function (d) { return d.text === f.text; }) && distractors.length < 3) {
-          distractors.push(f);
+      traps.forEach(function (t) {
+        if (distractors.length < 2 && !distractors.some(function (d) { return d.text === t.text; })) {
+          distractors.push(t);
+        }
+      });
+      if (otherForms.length && distractors.length < 3 && !distractors.some(function (d) { return d.text === otherForms[0].text; })) {
+        distractors.push(otherForms[0]);
+      }
+      traps.slice(2).forEach(function (t) {
+        if (distractors.length < 3 && !distractors.some(function (d) { return d.text === t.text; })) {
+          distractors.push(t);
         }
       });
       shuffle(allVerbs).forEach(function (ov) {
